@@ -1,0 +1,661 @@
+/* ============================================================================
+   CASTLE KITCHEN: THE LAST RECIPE — DARK FANTASY MINIMALIST HUD & TYPOGRAPHY
+   ============================================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
+
+:root {
+    --font-heading: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', 'Sitka Heading', Georgia, serif;
+    --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-hud: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+}
+
+body, html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0d0914;
+    font-family: var(--font-body);
+    color: #f7eedc;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+#game-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1;
+}
+
+/* Loading Screen */
+#loading-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: radial-gradient(circle at center, #221633 0%, #0b0711 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+}
+
+.loading-bar-bg {
+    width: 360px;
+    height: 16px;
+    background: #1a1126;
+    border: 2px solid #c99e5a;
+    border-radius: 99px;
+    overflow: hidden;
+}
+
+#loading-bar-fill {
+    width: 5%;
+    height: 100%;
+    background: linear-gradient(90deg, #e056fd, #ff9f43);
+    transition: width 0.2s ease;
+}
+
+#loading-status {
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    letter-spacing: 0.5px;
+    color: #dcd0e8;
+}
+
+/* Fullscreen Modal Overlays (Main Menu, Pause, Victory, Game Over) */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(12, 8, 20, 0.72);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.recipe-book-card {
+    background: linear-gradient(145deg, #2b1d38 0%, #191024 100%);
+    border: 2px solid #d4a857;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), inset 0 0 25px rgba(212, 168, 87, 0.15);
+    border-radius: 16px;
+    padding: 36px 44px;
+    max-width: 560px;
+    width: 92%;
+    text-align: center;
+    position: relative;
+}
+
+.game-badge-top {
+    display: inline-block;
+    background: rgba(224, 86, 253, 0.18);
+    border: 1px solid #e056fd;
+    color: #f7b2ff;
+    font-family: var(--font-heading);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 4px 14px;
+    border-radius: 99px;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+}
+
+.main-title {
+    font-family: var(--font-heading);
+    font-size: 2.35rem;
+    font-weight: 700;
+    color: #ffe39f;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.9);
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+}
+
+.main-subtitle {
+    font-family: var(--font-body);
+    font-size: 1.02rem;
+    color: #e899dc;
+    letter-spacing: 0.5px;
+    margin-bottom: 22px;
+}
+
+.menu-lore {
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    color: #dcd0e8;
+    line-height: 1.6;
+    margin-bottom: 26px;
+    background: rgba(0, 0, 0, 0.28);
+    padding: 12px 16px;
+    border-radius: 10px;
+    border-left: 3px solid #e056fd;
+}
+
+.menu-btn-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.medieval-btn {
+    font-family: var(--font-heading);
+    padding: 13px 24px;
+    font-size: 0.98rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #fff6e5;
+    background: linear-gradient(180deg, #6e2b62 0%, #44163e 100%);
+    border: 2px solid #e3b464;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+}
+
+.medieval-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.15);
+    box-shadow: 0 8px 22px rgba(227, 180, 100, 0.35);
+}
+
+.medieval-btn.primary {
+    background: linear-gradient(180deg, #c23656 0%, #7d1831 100%);
+    border-color: #ffdf8e;
+    font-size: 1.05rem;
+}
+
+/* In-Game HUD Overlay */
+#hud-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    pointer-events: none;
+    display: none;
+}
+
+/* ============================================================================
+   1. PAINEL DE STATUS DA PERSONAGEM (MINIMALISTA, SEM QUADRO/FUNDO/BORDAS)
+   ============================================================================ */
+.hud-top-left {
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    width: 250px;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.85));
+}
+
+.stat-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 0;
+}
+
+.stat-label-line {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    font-family: var(--font-hud);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: #e5d8c3;
+    text-transform: uppercase;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.85);
+}
+
+.stat-label-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.stat-icon {
+    display: inline-block;
+    flex-shrink: 0;
+    opacity: 0.9;
+}
+
+.stat-icon.icon-hp {
+    color: #ff4757;
+    filter: drop-shadow(0 0 4px rgba(255, 71, 87, 0.55));
+}
+
+.stat-icon.icon-energy {
+    color: #ffd32a;
+    filter: drop-shadow(0 0 4px rgba(255, 211, 42, 0.55));
+}
+
+.stat-icon.icon-contam {
+    color: #c56cf0;
+    filter: drop-shadow(0 0 4px rgba(197, 108, 240, 0.55));
+}
+
+.stat-bar-track {
+    width: 100%;
+    height: 7px;
+    background: rgba(14, 8, 20, 0.75);
+    border: 1px solid rgba(227, 180, 100, 0.3);
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(2px);
+}
+
+.bar-fill {
+    height: 100%;
+    transition: width 0.15s ease-out;
+    border-radius: 2px;
+}
+
+#bar-hp-fill {
+    background: linear-gradient(90deg, #991b1b 0%, #e11d48 60%, #ff4d6d 100%);
+    box-shadow: 0 0 8px rgba(255, 77, 109, 0.45);
+}
+
+#bar-energy-fill {
+    background: linear-gradient(90deg, #b45309 0%, #d97706 50%, #fbbf24 100%);
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.4);
+}
+
+#bar-contam-fill {
+    background: linear-gradient(90deg, #581c87 0%, #7e22ce 50%, #c084fc 100%);
+    box-shadow: 0 0 8px rgba(192, 132, 252, 0.45);
+}
+
+/* ============================================================================
+   TOP-RIGHT: ARTISANAL ALCHEMY GRIMOIRE CARD
+   ============================================================================ */
+#hud-recipe-card {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: linear-gradient(160deg, #1b1226 0%, #0d0816 100%);
+    color: #ede2d3;
+    border: 1px solid rgba(201, 158, 90, 0.45);
+    border-radius: 12px;
+    padding: 16px 18px;
+    width: 320px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.85), inset 0 0 25px rgba(0, 0, 0, 0.7);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    backdrop-filter: blur(4px);
+}
+
+#hud-recipe-card:hover {
+    border-color: rgba(227, 180, 100, 0.75);
+    box-shadow: 0 16px 45px rgba(0, 0, 0, 0.9), 0 0 15px rgba(201, 158, 90, 0.15);
+}
+
+.grimoire-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(201, 158, 90, 0.25);
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+}
+
+.grimoire-tag {
+    font-family: var(--font-heading);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #d4a857;
+    text-transform: uppercase;
+    text-shadow: 0 0 8px rgba(212, 168, 87, 0.4);
+}
+
+#hud-recipe-title {
+    font-family: var(--font-heading);
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    color: #ffe6a3;
+    margin-bottom: 10px;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+#hud-recipe-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.recipe-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(30, 20, 44, 0.65);
+    border: 1px solid rgba(201, 158, 90, 0.15);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 0.84rem;
+    color: #e2d9cc;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.recipe-item.done {
+    background: rgba(34, 197, 94, 0.14);
+    border-color: rgba(34, 197, 94, 0.4);
+    color: #a7f3d0;
+}
+
+.recipe-item-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.recipe-ing-icon {
+    font-size: 0.95rem;
+}
+
+.recipe-ing-name {
+    font-family: var(--font-body);
+    font-weight: 500;
+    font-size: 0.84rem;
+}
+
+.recipe-item-right {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.recipe-ing-qty {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 0.80rem;
+    letter-spacing: 1px;
+    color: #ffe299;
+}
+
+.recipe-seal-icon {
+    font-size: 0.75rem;
+    color: #c99e5a;
+}
+
+.recipe-item.done .recipe-seal-icon {
+    color: #4ade80;
+    text-shadow: 0 0 6px rgba(74, 222, 128, 0.6);
+}
+
+.grimoire-progress-wrap {
+    margin-bottom: 10px;
+}
+
+.grimoire-progress-track {
+    width: 100%;
+    height: 5px;
+    background: rgba(10, 6, 16, 0.85);
+    border: 1px solid rgba(201, 158, 90, 0.25);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 4px;
+}
+
+#hud-grimoire-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #d48806, #ffd13b);
+    border-radius: 99px;
+    transition: width 0.3s ease;
+    box-shadow: 0 0 8px rgba(255, 209, 59, 0.4);
+}
+
+#hud-grimoire-count-summary {
+    font-family: var(--font-body);
+    font-size: 0.70rem;
+    color: #bfaecf;
+    text-align: right;
+}
+
+#hud-objective-text {
+    font-family: var(--font-body);
+    font-size: 0.80rem;
+    background: rgba(0, 0, 0, 0.4);
+    border-left: 2px solid #c99e5a;
+    padding: 7px 10px;
+    border-radius: 4px;
+    color: #d6cae6;
+    line-height: 1.45;
+}
+
+#hud-objective-text.objective-ready {
+    background: rgba(255, 211, 42, 0.14);
+    border-left-color: #ffd32a;
+    color: #fff6d1;
+    text-shadow: 0 0 6px rgba(255, 211, 42, 0.3);
+}
+
+/* ============================================================================
+   BOTTOM-LEFT: GOTHIC COMPASS MINIMAP (CIRCULAR COMPASS ROSE)
+   ============================================================================ */
+.hud-minimap-box {
+    position: absolute;
+    bottom: 22px;
+    left: 22px;
+    width: 160px;
+    height: 160px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.9);
+    filter: drop-shadow(0 0 8px rgba(0, 0, 0, 0.8));
+}
+
+#minimap-canvas {
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    display: block;
+}
+
+/* ============================================================================
+   CONTEXTUAL CONTROLS BAR (ONLY VISIBLE NEAR CAULDRON / WITCH)
+   ============================================================================ */
+.hud-controls-bar {
+    position: absolute;
+    bottom: 25px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(18, 11, 26, 0.94);
+    border: 1px solid #e3b464;
+    border-radius: 14px;
+    padding: 10px 24px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.9), 0 0 16px rgba(227, 180, 100, 0.25);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    z-index: 25;
+}
+
+.hud-controls-bar.visible-near-cauldron {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+}
+
+.cauldron-control-title {
+    font-family: var(--font-heading);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    color: #ffd782;
+    text-transform: uppercase;
+    text-shadow: 0 0 8px rgba(255, 215, 130, 0.4);
+}
+
+.cauldron-control-keys {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    color: #fff6d6;
+}
+
+kbd {
+    background: #352447;
+    border: 1px solid #c99e5a;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: var(--font-heading);
+    font-size: 0.72rem;
+    color: #ffe299;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+/* ============================================================================
+   INTERACTION PROMPT
+   ============================================================================ */
+#interaction-prompt {
+    position: absolute;
+    bottom: 145px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(26, 15, 38, 0.92);
+    border: 2px solid #ffdf8e;
+    color: #fff6d6;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    font-size: 0.95rem;
+    padding: 10px 22px;
+    border-radius: 99px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75);
+    display: none;
+}
+
+/* ============================================================================
+   NPC DIALOGUE BOX
+   ============================================================================ */
+#npc-dialogue-box {
+    position: absolute;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, rgba(35, 22, 52, 0.95) 0%, rgba(19, 11, 29, 0.95) 100%);
+    border: 2px solid #e0a96d;
+    border-radius: 14px;
+    padding: 14px 22px;
+    width: 480px;
+    max-width: 85vw;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+    display: none;
+}
+
+#npc-speaker-name {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: #ffb8e6;
+    font-size: 0.88rem;
+    margin-bottom: 4px;
+}
+
+#npc-speaker-text {
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    color: #f7eedc;
+    line-height: 1.5;
+}
+
+/* ============================================================================
+   STAGE INTRO BANNER
+   ============================================================================ */
+#stage-banner {
+    position: absolute;
+    top: 110px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-15px);
+    background: linear-gradient(90deg, transparent, rgba(28, 14, 42, 0.92), transparent);
+    border-top: 2px solid #e3b464;
+    border-bottom: 2px solid #e3b464;
+    padding: 14px 60px;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+#stage-banner.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+#banner-title {
+    font-family: var(--font-heading);
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: #ffe39f;
+    letter-spacing: 2.2px;
+}
+
+#banner-sub {
+    font-family: var(--font-body);
+    font-size: 0.90rem;
+    color: #f0c2ff;
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+}
+
+/* ============================================================================
+   TOAST NOTIFICATIONS
+   ============================================================================ */
+#toast-container {
+    position: absolute;
+    top: 195px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+}
+
+.game-toast {
+    background: rgba(25, 16, 38, 0.9);
+    border: 1px solid #e3b464;
+    color: #ffe9b5;
+    padding: 7px 18px;
+    border-radius: 99px;
+    font-family: var(--font-body);
+    font-size: 0.86rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    animation: fadeToast 3.1s forwards;
+}
+
+@keyframes fadeToast {
+    0% { opacity: 0; transform: translateY(10px); }
+    12% { opacity: 1; transform: translateY(0); }
+    85% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-8px); }
+}

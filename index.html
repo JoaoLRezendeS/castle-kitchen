@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Castle Kitchen: The Last Recipe — 3D Action Survival</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="src/ui/styles.css" />
+</head>
+<body>
+    <!-- WebGL 3D Game Canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay">
+        <div class="game-badge-top">Blender 5.2 + Three.js 3D Engine</div>
+        <h1 class="main-title">CASTLE KITCHEN</h1>
+        <p class="main-subtitle">The Last Recipe</p>
+        <div class="loading-bar-bg">
+            <div id="loading-bar-fill"></div>
+        </div>
+        <p id="loading-status">Inicializando modelos 3D (.glb)...</p>
+    </div>
+
+    <!-- Main Menu Overlay -->
+    <div id="main-menu" class="modal-overlay">
+        <div class="recipe-book-card">
+            <span class="game-badge-top">Exploração 3D • Culinária • Sobrevivência</span>
+            <h1 class="main-title">CASTLE KITCHEN</h1>
+            <p class="main-subtitle">✨ The Last Recipe 🔪</p>
+            <div class="menu-lore">
+                Presa em um misterioso castelo medieval abandonado com suas companheiras, a pequena <strong>Ayaka</strong> precisa empunhar sua faca de cozinha, enfrentar esqueletos patrulheiros, evitar fungos venenosos e reunir ingredientes raros para cozinhar os pratos que abrirão o caminho da liberdade!
+            </div>
+            <div class="menu-btn-group">
+                <button id="btn-new-game" class="medieval-btn primary">⚔️ Novo Jogo</button>
+                <button id="btn-continue-game" class="medieval-btn" style="display:none;">📖 Continuar</button>
+                <button id="btn-settings" class="medieval-btn">⚙️ Configurações</button>
+                <button id="btn-quit-game" class="medieval-btn">🚪 Sair</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal-overlay" style="display:none; z-index: 60;">
+        <div class="recipe-book-card">
+            <h2 class="main-title" style="font-size: 1.7rem;">⚙️ Configurações</h2>
+            <p class="main-subtitle">Áudio & Controles</p>
+            <div style="text-align: left; margin-bottom: 20px; display: flex; flex-direction: column; gap: 14px;">
+                <label style="display:flex; justify-content:space-between; align-items:center;">
+                    <span>🔊 Volume dos Efeitos (Faca, Passos, Ossos):</span>
+                    <input id="slider-sfx" type="range" min="0" max="1" step="0.05" value="0.55" />
+                </label>
+                <label style="display:flex; justify-content:space-between; align-items:center;">
+                    <span>🎵 Volume da Música Medieval:</span>
+                    <input id="slider-bgm" type="range" min="0" max="1" step="0.05" value="0.25" />
+                </label>
+                <div class="menu-lore" style="margin-bottom: 0;">
+                    <strong>Controles:</strong><br/>
+                    • <b>W, A, S, D</b>: Movimentar | <b>SHIFT</b>: Correr<br/>
+                    • <b>Mouse</b>: Girar Câmera 3ª Pessoa<br/>
+                    • <b>Botão Esquerdo do Mouse</b>: Atacar Esqueletos / Cortar Teias / Quebrar Barris<br/>
+                    • <b>ESPAÇO</b>: Esquiva Rápida | <b>E</b>: Coletar Ingrediente / Cozinhar<br/>
+                    • <b>TAB</b>: Destacar Livro de Receita | <b>ESC</b>: Pausar
+                </div>
+            </div>
+            <button id="btn-close-settings" class="medieval-btn primary">Salvar e Voltar</button>
+        </div>
+    </div>
+
+    <!-- Pause Menu Overlay -->
+    <div id="pause-menu" class="modal-overlay" style="display:none;">
+        <div class="recipe-book-card">
+            <span class="game-badge-top">Jogo Pausado</span>
+            <h2 class="main-title" style="font-size: 1.9rem;">PAUSA</h2>
+            <p class="main-subtitle">Respire fundo antes de voltar aos corredores sombrios</p>
+            <div class="menu-btn-group">
+                <button id="btn-resume" class="medieval-btn primary">▶️ Continuar</button>
+                <button id="btn-restart-stage" class="medieval-btn">🔄 Reiniciar Fase</button>
+                <button id="btn-back-menu" class="medieval-btn">🏰 Voltar ao Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Victory / Stage Complete Modal -->
+    <div id="victory-modal" class="modal-overlay" style="display:none;">
+        <div class="recipe-book-card">
+            <span class="game-badge-top">Receita Concluída com Sucesso!</span>
+            <h2 id="victory-dish-title" class="main-title" style="font-size: 1.75rem;">🍲 PRATO PREPARADO!</h2>
+            <p id="victory-dish-desc" class="menu-lore" style="margin-top: 14px;">
+                Você reuniu todos os ingredientes e preparou a receita!
+            </p>
+            <div class="menu-btn-group">
+                <button id="btn-next-stage" class="medieval-btn primary">Avançar para Próxima Fase ➔</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over / Death Modal -->
+    <div id="gameover-modal" class="modal-overlay" style="display:none;">
+        <div class="recipe-book-card">
+            <span class="game-badge-top" style="border-color:#ff4757; color:#ff6b81;">Tentativa Encerrada</span>
+            <h2 class="main-title" style="font-size: 1.95rem; color:#ff6b81;">💀 VOCÊ CAIU NO CASTELO</h2>
+            <p id="gameover-reason" class="menu-lore" style="margin-top: 12px; border-left-color:#ff4757;">
+                Derrotada pelos perigos do castelo.
+            </p>
+            <div class="menu-btn-group">
+                <button id="btn-respawn-dead" class="medieval-btn primary">✨ Renascer no Início da Fase</button>
+                <button id="btn-retry-dead" class="medieval-btn">🔄 Reiniciar Fase Completa</button>
+                <button id="btn-dead-menu" class="medieval-btn">🏰 Voltar ao Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- In-Game HUD Overlay -->
+    <div id="hud-overlay">
+        <!-- Top-Left: Minimalist Status Indicators -->
+        <div class="hud-top-left">
+            <div class="stat-row">
+                <div class="stat-label-line">
+                    <span class="stat-label-title">
+                        <svg class="stat-icon icon-hp" viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        </svg>
+                        <span>VIDA</span>
+                    </span>
+                </div>
+                <div class="stat-bar-track">
+                    <div id="bar-hp-fill" class="bar-fill" style="width:100%;"></div>
+                </div>
+            </div>
+
+            <div class="stat-row">
+                <div class="stat-label-line">
+                    <span class="stat-label-title">
+                        <svg class="stat-icon icon-energy" viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+                            <path d="M7 2v11h3v9l7-12h-4l4-8z"/>
+                        </svg>
+                        <span>ENERGIA</span>
+                    </span>
+                </div>
+                <div class="stat-bar-track">
+                    <div id="bar-energy-fill" class="bar-fill" style="width:100%;"></div>
+                </div>
+            </div>
+
+            <div class="stat-row">
+                <div class="stat-label-line">
+                    <span class="stat-label-title">
+                        <svg class="stat-icon icon-contam" viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+                            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14.93V17a1 1 0 0 1-2 0v-.07A8.006 8.006 0 0 1 4.07 11H5a1 1 0 0 1 0-2h-.93A8.006 8.006 0 0 1 11 4.07V5a1 1 0 0 1 2 0v-.93A8.006 8.006 0 0 1 19.93 11H19a1 1 0 0 1 0 2h.93A8.006 8.006 0 0 1 13 16.93zM12 8a4 4 0 1 0 4 4 4 4 0 0 0-4-4z"/>
+                        </svg>
+                        <span>CONTAMINAÇÃO FÚNGICA</span>
+                    </span>
+                </div>
+                <div class="stat-bar-track">
+                    <div id="bar-contam-fill" class="bar-fill" style="width:0%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top-Right: Artisanal Dark Grimoire Card -->
+        <div id="hud-recipe-card">
+            <div class="grimoire-header">
+                <span class="grimoire-tag">✦ INFUSÃO ALQUÍMICA ✦</span>
+            </div>
+            <div id="hud-recipe-title">SOPA REAL DE COGUMELOS</div>
+            <ul id="hud-recipe-list"></ul>
+            <div class="grimoire-progress-wrap">
+                <div class="grimoire-progress-track">
+                    <div id="hud-grimoire-progress-fill" style="width: 0%;"></div>
+                </div>
+                <div id="hud-grimoire-count-summary">0 de 6 componentes</div>
+            </div>
+            <div id="hud-objective-text">
+                Reúna os componentes arcanos espalhados pelas câmaras do castelo.
+            </div>
+        </div>
+
+        <!-- Stage Intro Banner -->
+        <div id="stage-banner">
+            <h2 id="banner-title">FASE 1 — A COZINHA ABANDONADA</h2>
+            <p id="banner-sub">Prepare a receita no Caldeirão de Morgana</p>
+        </div>
+
+        <!-- Toast Notifications -->
+        <div id="toast-container"></div>
+
+        <!-- Center Interaction Prompt -->
+        <div id="interaction-prompt">[E] Coletar Ingrediente</div>
+
+        <!-- Witch NPC Dialogue Box -->
+        <div id="npc-dialogue-box">
+            <div id="npc-speaker-name">🧙‍♀️ Morgana, a Bruxa do Caldeirão</div>
+            <div id="npc-speaker-text"></div>
+        </div>
+
+        <!-- Bottom-Left: Gothic Compass Minimap -->
+        <div class="hud-minimap-box">
+            <canvas id="minimap-canvas" width="160" height="160"></canvas>
+        </div>
+
+        <!-- Contextual Controls Prompt (Only Visible Near Cauldron) -->
+        <div id="hud-controls-bar" class="hud-controls-bar">
+            <span class="cauldron-control-title">🔮 CALDEIRÃO ANCESTRAL DE MORGANA</span>
+            <div class="cauldron-control-keys">
+                <span><kbd>E</kbd> Cozinhar / Selar Receita</span>
+                <span><kbd>E</kbd> Conversar com a Bruxa</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Three.js & GLTFLoader + Modular Game Scripts -->
+    <script src="lib/three.min.js"></script>
+    <script src="lib/GLTFLoader.js"></script>
+    <script src="src/engine/SoundSystem.js?v=2"></script>
+    <script src="src/systems/RecipeLevels.js?v=2"></script>
+    <script src="src/engine/AssetRegistry.js?v=2"></script>
+    <script src="src/entities/PlayerController.js?v=3"></script>
+    <script src="src/entities/SkeletonEnemy.js?v=3"></script>
+    <script src="src/engine/CastleBuilder.js?v=3"></script>
+    <script src="src/main.js?v=3"></script>
+</body>
+</html>
