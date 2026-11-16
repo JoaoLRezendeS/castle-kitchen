@@ -1,13 +1,37 @@
+# Dependências e Ambientes Virtuais
+node_modules/
+.venv/
+venv/
+ENV/
+env/
+
+# Python Cache e Compilação
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.pyd
+
+# Arquivos de Ambiente e Credenciais
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.cert
+secrets/
+credentials/
+
+# Blender arquivos de backup e temporários
 *.blend1
+*.blend2
+*.blend@
+
+# Arquivos temporários, scratch e testes de automação
 scratch/
 scratch_*.py
 test_*.py
+test_*.glb
 test_export.glb
-external_assets/
-previews/
-Castle_Kitchen_The_Last_Recipe.zip
 apply_*.py
 build_*.py
 fast_build.py
@@ -17,3 +41,16 @@ patch_*.py
 rebuild_*.py
 refine_*.py
 update_*.py
+
+# Assets intermediários e prévias pesadas de render
+external_assets/
+previews/
+Castle_Kitchen_The_Last_Recipe.zip
+SUBIR_PARA_GITHUB.bat
+
+# Sistema Operacional e IDEs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
