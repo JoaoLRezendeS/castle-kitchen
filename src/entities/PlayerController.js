@@ -7,10 +7,40 @@ class PlayerController {
         this.group = new THREE.Group();
         this.scene.add(this.group);
 
-        // Load Blender Chibi Heroine Model (native +Z forward)
+        // Visual pivot wraps and normalizes any GLB (e.g. Sketchfab girl_anime.glb in cm -> 1.38m grounded at y=0)
+        this.visualPivot = new THREE.Group();
+        this.group.add(this.visualPivot);
+
         this.model = window.Assets.cloneModel('heroine');
         this.model.rotation.y = 0;
-        this.group.add(this.model);
+
+        const rawBox = new THREE.Box3().setFromObject(this.model);
+        const rawSize = new THREE.Vector3();
+        const rawCenter = new THREE.Vector3();
+        rawBox.getSize(rawSize);
+        rawBox.getCenter(rawCenter);
+
+        const targetHeight = 1.38;
+        const normScale = rawSize.y > 0.001 ? targetHeight / rawSize.y : 1.0;
+        this.model.scale.setScalar(normScale);
+        this.model.position.set(
+            -rawCenter.x * normScale,
+            -rawBox.min.y * normScale,
+            -rawCenter.z * normScale
+        );
+        this.visualPivot.add(this.model);
+
+        // Attach Kitchen Dagger at right hand if the GLB doesn't provide KnifePivot
+        this.externalKnifePivot = null;
+        if (!this.model.getObjectByName('KnifePivot') && window.Assets.models.dagger) {
+            this.externalKnifePivot = new THREE.Group();
+            this.externalKnifePivot.position.set(-0.35, 0.55, 0.06);
+            const daggerMesh = window.Assets.cloneModel('dagger');
+            daggerMesh.scale.setScalar(1.05);
+            daggerMesh.rotation.set(Math.PI * 0.22, 0, 0.42);
+            this.externalKnifePivot.add(daggerMesh);
+            this.visualPivot.add(this.externalKnifePivot);
+        }
 
         // Find Hierarchical Rig Nodes exported from Blender
         this.parts = {
@@ -61,9 +91,9 @@ class PlayerController {
         // Contamination Spores Aura
         this.createSporeEffect();
 
-        // Soft Warm Lantern Light attached to Ayaka
-        this.lantern = new THREE.PointLight(0xffdfa8, 1.15, 11.0);
-        this.lantern.position.set(0, 1.75, 0.35);
+        // Soft Warm Lantern Light attached to Heroine
+        this.lantern = new THREE.PointLight(0xffdfb8, 0.78, 11.0);
+        this.lantern.position.set(0, 1.85, 0.45);
         this.group.add(this.lantern);
 
         // Procedural Blinking State
@@ -84,75 +114,124 @@ class PlayerController {
         this.resetStats();
     }
 
+    _createToonGradientMap() {
+        // Soft 2-band anime cel-shading gradient matching Sketchfab Girl_Anime flat cartoon look
+        const colors = new Uint8Array([
+            190, 190, 190, 255,
+            255, 255, 255, 255
+        ]);
+        const gradientMap = new THREE.DataTexture(colors, 2, 1, THREE.RGBAFormat);
+        gradientMap.minFilter = THREE.NearestFilter;
+        gradientMap.magFilter = THREE.NearestFilter;
+        gradientMap.generateMipmaps = false;
+        gradientMap.needsUpdate = true;
+        return gradientMap;
+    }
+
     upgradeMaterials() {
         if (!this.model) return;
+        const toonGrad = this._createToonGradientMap();
+
         this.model.traverse((child) => {
             if (child.isMesh) {
                 child.castShadow = true;
                 child.receiveShadow = true;
 
-                if (child.material) {
-                    const m = child.material;
-                    const mname = (m.name || child.name || '').toLowerCase();
+                // Preserve KHR_materials_unlit (MeshBasicMaterial) from Sketchfab girl_anime.glb,
+                // strip uninitialized Maya vertex colors (COLOR_0 zeros), and convert linear baseColor to sRGB!
+                if (child.material && child.material.isMeshBasicMaterial) {
+                    child.material = child.material.clone();
+                    child.material.vertexColors = false;
+                    child.material.color.convertLinearToSRGB();
+                    child.material.needsUpdate = true;
+                    return;
+                }
 
-                    // Stainless Steel Chef Knife
-                    if (mname.includes('knife') || mname.includes('steel') || mname.includes('blade')) {
-                        m.metalness = 0.96;
-                        m.roughness = 0.12;
-                        m.color.setHex(0xf2f7ff);
+                if (child.material) {
+                    const orig = child.material;
+                    const mname = (orig.name || child.name || '').toLowerCase();
+
+                    // Metallic Kitchen Knife Blade & Guard
+                    if (mname.includes('knifeblade') || mname.includes('steel') || mname.includes('blade')) {
+                        orig.metalness = 0.92;
+                        orig.roughness = 0.14;
+                        orig.color.setHex(0xf4f8ff);
+                        return;
                     }
-                    // Polished Antique Gold (Brooch, Hairclip, Buckles)
-                    else if (mname.includes('gold') || mname.includes('brooch') || mname.includes('buckle') || mname.includes('clip')) {
-                        m.metalness = 0.88;
-                        m.roughness = 0.22;
-                        m.color.setHex(0xffcb3d);
+                    if (mname.includes('knifeguard') || mname.includes('gold')) {
+                        orig.metalness = 0.85;
+                        orig.roughness = 0.22;
+                        orig.color.setHex(0xffcf48);
+                        return;
                     }
-                    // Radiant Anime Eyes & Highlights (Sapphire blue from photo!)
-                    else if (mname.includes('sapphire') || mname.includes('eyeiris')) {
-                        m.roughness = 0.15;
-                        m.metalness = 0.05;
-                        m.color.setHex(0x1976d2);
-                        if (m.emissive) {
-                            m.emissive.setHex(0x0d47a1);
-                            m.emissiveIntensity = 0.55;
-                        }
+
+                    const toonMat = new THREE.MeshToonMaterial({
+                        name: orig.name,
+                        color: orig.color ? orig.color.clone() : new THREE.Color(0xffffff),
+                        map: orig.map || null,
+                        gradientMap: toonGrad,
+                        skinning: !!child.isSkinnedMesh,
+                        transparent: orig.transparent,
+                        opacity: orig.opacity,
+                        side: orig.side
+                    });
+
+                    // Girl_Anime Red Eyes & Highlights
+                    if (mname.includes('eyeiris')) {
+                        toonMat.color.setHex(0xe81212);
+                        toonMat.emissive.setHex(0x8a0606);
+                        toonMat.emissiveIntensity = 0.28;
+                    } else if (mname.includes('eyewhite')) {
+                        toonMat.color.setHex(0xfcfcfc);
+                        toonMat.emissive.setHex(0xffffff);
+                        toonMat.emissiveIntensity = 0.12;
                     } else if (mname.includes('eyeshine')) {
-                        m.roughness = 0.0;
-                        if (m.emissive) {
-                            m.emissive.setHex(0xffffff);
-                            m.emissiveIntensity = 1.5;
-                        }
+                        toonMat.color.setHex(0xffffff);
+                        toonMat.emissive.setHex(0xffffff);
+                        toonMat.emissiveIntensity = 1.25;
+                    } else if (mname.includes('eyepupil') || mname.includes('eyelashink')) {
+                        toonMat.color.setHex(0x0a0a0c);
                     }
-                    // Platinum Silvery-White Hair with Ice-Blue Highlights (From Photo!)
-                    else if (mname.includes('ayaka') && mname.includes('hair') || mname.includes('silver') || mname.includes('plat')) {
-                        m.color.setHex(0xe8eef7);
-                        m.roughness = 0.38;
-                        m.metalness = 0.02;
+                    // Reddish-Chestnut Long Hair (deep warm chestnut-red under torchlight)
+                    else if (mname.includes('girlhairinner')) {
+                        toonMat.color.setHex(0x4a1a12);
+                        toonMat.emissive.setHex(0x100403);
+                        toonMat.emissiveIntensity = 0.06;
+                    } else if (mname.includes('girlhair')) {
+                        toonMat.color.setHex(0x6b2c20);
+                        toonMat.emissive.setHex(0x180705);
+                        toonMat.emissiveIntensity = 0.08;
                     }
-                    // Crimson Red Braided Cords & Ribbons (From Photo!)
-                    else if (mname.includes('cord') || mname.includes('redbow') || mname.includes('ribbon')) {
-                        m.color.setHex(0xd81b32);
-                        m.roughness = 0.42;
-                        if (m.emissive) {
-                            m.emissive.setHex(0x8a0b1b);
-                            m.emissiveIntensity = 0.25;
-                        }
+                    // Warm Peach Anime Skin
+                    else if (mname.includes('girlskinneck')) {
+                        toonMat.color.setHex(0xe6b998);
+                        toonMat.emissive.setHex(0x1c120b);
+                        toonMat.emissiveIntensity = 0.08;
+                    } else if (mname.includes('skin')) {
+                        toonMat.color.setHex(0xffd7b8);
+                        toonMat.emissive.setHex(0x22170f);
+                        toonMat.emissiveIntensity = 0.08;
                     }
-                    // Soft Anime Skin
-                    else if (mname.includes('skin')) {
-                        m.roughness = 0.52;
-                        m.metalness = 0.0;
+                    // Charcoal-Black Long-Sleeve Shirt
+                    else if (mname.includes('girlshirt')) {
+                        toonMat.color.setHex(0x1e1e22);
+                        toonMat.emissive.setHex(0x060608);
+                        toonMat.emissiveIntensity = 0.05;
                     }
-                    // Deep Royal Navy Blue Dress (Ayaka Theme)
-                    else if (mname.includes('navy') || mname.includes('gothic') || mname.includes('dress')) {
-                        m.color.setHex(0x101a38);
-                        m.roughness = 0.58;
+                    // Bright Solid Red Mini-Skirt
+                    else if (mname.includes('girlskirt')) {
+                        toonMat.color.setHex(0xe21010);
+                        toonMat.emissive.setHex(0x280303);
+                        toonMat.emissiveIntensity = 0.14;
                     }
-                    // Crisp Maid Apron & Petticoat Lace
-                    else if (mname.includes('apron') || mname.includes('petticoat')) {
-                        m.roughness = 0.72;
-                        m.metalness = 0.0;
+                    // Clean White Knee-High Socks
+                    else if (mname.includes('girlsocks')) {
+                        toonMat.color.setHex(0xf2f2f5);
+                        toonMat.emissive.setHex(0x18181c);
+                        toonMat.emissiveIntensity = 0.08;
                     }
+
+                    child.material = toonMat;
                 }
             }
         });
@@ -320,14 +399,14 @@ class PlayerController {
         this.isDead = false;
         this.inSlowWeb = false;
         this.diseaseState = 'SAUDÁVEL';
-        this.expression = 'Determinada 😊';
+        this.expression = 'Determinada';
 
         this.comboIndex = 0;
         this.comboWindowTimer = 0;
 
-        if (this.model) {
-            this.model.rotation.set(0, 0, 0);
-            this.model.position.set(0, 0, 0);
+        if (this.visualPivot) {
+            this.visualPivot.rotation.set(0, 0, 0);
+            this.visualPivot.position.set(0, 0, 0);
         }
     }
 
@@ -396,7 +475,7 @@ class PlayerController {
         if (this.isDead) return;
         this.isDead = true;
         this.deathReason = reason || "Sucumbiu aos perigos do castelo";
-        this.expression = "Desmaiada 😵";
+        this.expression = "Desmaiada";
     }
 
     // Lively Idle Animation for Main Menu & Intro
@@ -405,7 +484,10 @@ class PlayerController {
 
         // Procedural breathing
         const breathe = Math.sin(this.animTime * 2.4) * 0.022;
-        this.model.position.y = breathe;
+        if (this.visualPivot) {
+            this.visualPivot.position.y = breathe;
+            this.visualPivot.rotation.z = Math.sin(this.animTime * 1.4) * 0.025;
+        }
 
         // Gentle head sway
         if (this.parts.head) {
@@ -461,9 +543,13 @@ class PlayerController {
         }
 
         if (this.parts.eyelashL && this.parts.eyelashR) {
+            if (this.baseLashLY === undefined) {
+                this.baseLashLY = this.parts.eyelashL.position.y;
+                this.baseLashRY = this.parts.eyelashR.position.y;
+            }
             const lashDrop = (1.0 - eyeScaleY) * -0.045;
-            this.parts.eyelashL.position.z = 0.354 + lashDrop;
-            this.parts.eyelashR.position.z = 0.354 + lashDrop;
+            this.parts.eyelashL.position.y = this.baseLashLY + lashDrop;
+            this.parts.eyelashR.position.y = this.baseLashRY + lashDrop;
         }
     }
 
@@ -471,19 +557,19 @@ class PlayerController {
         this.animTime += dt;
 
         if (this.isDead) {
-            this.model.rotation.x = THREE.MathUtils.lerp(this.model.rotation.x, -Math.PI / 2.2, dt * 6);
-            this.model.position.y = THREE.MathUtils.lerp(this.model.position.y, 0.22, dt * 6);
+            this.visualPivot.rotation.x = THREE.MathUtils.lerp(this.visualPivot.rotation.x, -Math.PI / 2.2, dt * 6);
+            this.visualPivot.position.y = THREE.MathUtils.lerp(this.visualPivot.position.y, 0.22, dt * 6);
             this.updateFootstepDust(dt);
             return;
         }
 
         if (this.isVictory) {
             // Cute Victory Jump, Spin & Cheerful Arms
-            this.model.position.y = Math.abs(Math.sin(this.animTime * 8)) * 0.38;
+            this.visualPivot.position.y = Math.abs(Math.sin(this.animTime * 8)) * 0.38;
             this.group.rotation.y += dt * 4.5;
             if (this.parts.armL) this.parts.armL.rotation.x = -2.5;
             if (this.parts.armR) this.parts.armR.rotation.x = -2.5;
-            this.expression = "Radiante! ✨";
+            this.expression = "Radiante!";
             this.updateBlinking(dt);
             this.updateFootstepDust(dt);
             return;
@@ -629,7 +715,7 @@ class PlayerController {
 
         // Ground Contact Shadow Follow
         if (this.groundShadow) {
-            const heightFactor = Math.max(0.4, 1.0 - this.model.position.y * 1.2);
+            const heightFactor = Math.max(0.4, 1.0 - this.visualPivot.position.y * 1.2);
             this.groundShadow.scale.setScalar(heightFactor);
             this.groundShadow.material.opacity = 0.85 * heightFactor;
         }
@@ -672,15 +758,26 @@ class PlayerController {
             dodgeJump = Math.sin(dp * Math.PI) * 0.32;
             dodgeSpinY = dp * Math.PI * 2;
         }
-        this.model.position.y = bounce + dodgeJump;
-        this.model.rotation.y = dodgeSpinY;
+        this.visualPivot.position.y = bounce + dodgeJump;
+        this.visualPivot.rotation.y = dodgeSpinY;
+        // Cute chibi walk waddle + forward lean (brings static meshes like girl_anime.glb to life!)
+        const walkWaddle = speedMag > 0.3 ? Math.sin(this.animTime * cycleRate) * 0.06 * swingAmp : 0;
+        const forwardLean = (speedMag > 0.5 && wantsSprint) ? 0.14 : (speedMag > 0.3 ? 0.05 : 0.0);
+        const turnBank = -this.turnAngularVel * 0.45;
+        this.visualPivot.rotation.x = THREE.MathUtils.lerp(this.visualPivot.rotation.x, forwardLean, dt * 10);
+        this.visualPivot.rotation.z = THREE.MathUtils.lerp(this.visualPivot.rotation.z, turnBank + walkWaddle, dt * 14);
 
-        // Torso Banking & Forward Lean into Sprints
-        if (this.parts.body) {
-            const forwardLean = (speedMag > 0.5 && wantsSprint) ? 0.16 : 0.0;
-            const turnBank = -this.turnAngularVel * 0.45;
-            this.parts.body.rotation.x = THREE.MathUtils.lerp(this.parts.body.rotation.x, forwardLean, dt * 10);
-            this.parts.body.rotation.z = THREE.MathUtils.lerp(this.parts.body.rotation.z, turnBank, dt * 12);
+        // Animate external kitchen dagger during idle, run & 3-hit slash combo
+        if (this.externalKnifePivot) {
+            if (this.attackTimer > 0) {
+                const p = 1.0 - (this.attackTimer / 0.28);
+                this.externalKnifePivot.rotation.x = -0.8 + Math.sin(p * Math.PI) * 1.8;
+                this.externalKnifePivot.rotation.y = -1.1 + p * 2.2;
+                this.externalKnifePivot.position.set(-0.22 + p * 0.25, 0.62, 0.26);
+            } else {
+                this.externalKnifePivot.position.set(-0.35, 0.55 + Math.sin(this.animTime * cycleRate) * 0.03 * swingAmp, 0.06);
+                this.externalKnifePivot.rotation.set(0.15 + Math.sin(this.animTime * cycleRate) * 0.22 * swingAmp, 0, 0);
+            }
         }
 
         // Secondary Physics on Twin Pigtails (Inertial Swing + Draft)
@@ -756,20 +853,20 @@ class PlayerController {
         if (this.parts.head) {
             if (this.hurtTimer > 0) {
                 this.parts.head.rotation.z = Math.sin(this.animTime * 45) * 0.24;
-                this.expression = "Dor! 😖";
+                this.expression = "Dor!";
             } else if (nearEnemy) {
                 this.parts.head.rotation.z = Math.sin(this.animTime * 28) * 0.08;
-                this.expression = this.attackTimer > 0 ? "Golpe Feroz! 🔪" : "Assustada! 😱";
+                this.expression = this.attackTimer > 0 ? "Golpe Feroz!" : "Assustada!";
             } else if (this.diseaseState !== 'SAUDÁVEL') {
                 this.parts.head.rotation.x = 0.16;
-                this.expression = this.diseaseState === 'CONTAMINADA' ? "Tonta / Infectada 🤢" : "Gravemente Doente! ☣️";
+                this.expression = this.diseaseState === 'CONTAMINADA' ? "Tonta / Infectada" : "Gravemente Doente!";
             } else if (this.collectTimer > 0) {
                 this.parts.head.rotation.x = -0.16;
-                this.expression = "Achou Ingrediente! ✨";
+                this.expression = "Achou Ingrediente!";
             } else {
                 this.parts.head.rotation.z = Math.sin(this.animTime * 2.0) * 0.04;
                 this.parts.head.rotation.x = 0;
-                this.expression = this.attackTimer > 0 ? "Cortando! 🔪" : (wantsSprint ? "Correndo! 💨" : "Determinada 😊");
+                this.expression = this.attackTimer > 0 ? "Cortando!" : (wantsSprint ? "Correndo!" : "Determinada");
             }
         }
     }

@@ -17,7 +17,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     os.chdir(DIRECTORY)
-    url = f"http://localhost:{PORT}/Castle_Kitchen_Jogo_Completo.html"
+    url = f"http://localhost:{PORT}/index.html"
     print("=" * 64, flush=True)
     print("  CASTLE KITCHEN: THE LAST RECIPE — 3D GAME SERVER", flush=True)
     print(f"  Acesse no navegador: {url}", flush=True)
@@ -26,7 +26,7 @@ if __name__ == "__main__":
         webbrowser.open(url)
     except Exception:
         pass
-    socketserver.TCPServer.allow_reuse_address = True
-    with socketserver.TCPServer(("0.0.0.0", PORT), Handler) as httpd:
+    socketserver.ThreadingTCPServer.allow_reuse_address = True
+    with socketserver.ThreadingTCPServer(("0.0.0.0", PORT), Handler) as httpd:
         print(f"Servidor ativo em http://localhost:{PORT}/index.html", flush=True)
         httpd.serve_forever()

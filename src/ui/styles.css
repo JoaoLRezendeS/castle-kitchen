@@ -1,12 +1,38 @@
 /* ============================================================================
-   CASTLE KITCHEN: THE LAST RECIPE — DARK FANTASY MINIMALIST HUD & TYPOGRAPHY
+   CASTLE KITCHEN: THE LAST RECIPE — WARM BROWN TERRARIA-INSPIRED HUD & UI
    ============================================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
+@font-face {
+    font-family: 'Ground Castle';
+    src: url('../../assets/fonts/Ground Castle DEMO.otf') format('opentype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Matcha Style';
+    src: url('../../assets/fonts/Matcha Style.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
 
 :root {
-    --font-heading: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', 'Sitka Heading', Georgia, serif;
-    --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    --font-hud: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+    --font-heading: 'Ground Castle', 'Cinzel', Georgia, serif;
+    --font-body: 'Matcha Style', 'Fredoka', sans-serif;
+    --font-hud: 'Ground Castle', 'Cinzel', Georgia, serif;
+
+    --bg-cocoa-deep: #160e09;
+    --bg-wood-dark: #28180f;
+    --bg-wood-mid: #3e2517;
+    --bg-wood-light: #573622;
+    --border-bronze: #b88148;
+    --border-gold: #e4b66c;
+    --text-cream: #f8ecd6;
+    --text-tan: #dcc29c;
+    --accent-amber: #e59a3c;
+    --accent-green: #7bc950;
+    --accent-red: #d9534f;
 }
 
 * {
@@ -20,11 +46,10 @@ body, html {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #0d0914;
+    background: var(--bg-cocoa-deep);
     font-family: var(--font-body);
-    color: #f7eedc;
+    color: var(--text-cream);
     -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
 }
 
 #game-canvas {
@@ -41,298 +66,685 @@ body, html {
     position: fixed;
     inset: 0;
     z-index: 100;
-    background: radial-gradient(circle at center, #221633 0%, #0b0711 100%);
+    background: radial-gradient(circle at center, #382215 0%, #140b07 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 18px;
+    gap: 16px;
 }
 
 .loading-bar-bg {
     width: 360px;
-    height: 16px;
-    background: #1a1126;
-    border: 2px solid #c99e5a;
-    border-radius: 99px;
+    height: 18px;
+    background: #23140c;
+    border: 2px solid var(--border-bronze);
+    border-radius: 6px;
     overflow: hidden;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
 }
 
 #loading-bar-fill {
     width: 5%;
     height: 100%;
-    background: linear-gradient(90deg, #e056fd, #ff9f43);
+    background: linear-gradient(90deg, #b86f34, #f0b95b);
     transition: width 0.2s ease;
 }
 
 #loading-status {
     font-family: var(--font-body);
-    font-size: 0.92rem;
+    font-size: 0.95rem;
     letter-spacing: 0.5px;
-    color: #dcd0e8;
+    color: var(--text-tan);
 }
 
-/* Fullscreen Modal Overlays (Main Menu, Pause, Victory, Game Over) */
+/* Fullscreen Modal Overlays */
 .modal-overlay {
     position: fixed;
     inset: 0;
     z-index: 40;
-    background: rgba(12, 8, 20, 0.72);
-    backdrop-filter: blur(5px);
+    background: rgba(20, 12, 7, 0.68);
+    backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
-.recipe-book-card {
-    background: linear-gradient(145deg, #2b1d38 0%, #191024 100%);
-    border: 2px solid #d4a857;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), inset 0 0 25px rgba(212, 168, 87, 0.15);
-    border-radius: 16px;
-    padding: 36px 44px;
-    max-width: 560px;
+/* Terraria-Inspired Panel */
+.terraria-menu-panel {
+    background: linear-gradient(180deg, #472b1b 0%, #2a180e 100%);
+    border: 3px solid var(--border-bronze);
+    box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.85),
+        inset 0 0 0 2px #24140b,
+        inset 0 2px 14px rgba(228, 182, 108, 0.16);
+    border-radius: 10px;
+    padding: 30px 36px;
+    max-width: 540px;
     width: 92%;
     text-align: center;
     position: relative;
 }
 
+.terraria-title-banner {
+    margin-bottom: 18px;
+}
+
 .game-badge-top {
     display: inline-block;
-    background: rgba(224, 86, 253, 0.18);
-    border: 1px solid #e056fd;
-    color: #f7b2ff;
-    font-family: var(--font-heading);
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 2px;
+    background: rgba(184, 129, 72, 0.22);
+    border: 1px solid var(--border-bronze);
+    color: var(--border-gold);
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    letter-spacing: 1.5px;
     padding: 4px 14px;
-    border-radius: 99px;
-    margin-bottom: 12px;
+    border-radius: 6px;
+    margin-bottom: 10px;
     text-transform: uppercase;
 }
 
 .main-title {
     font-family: var(--font-heading);
-    font-size: 2.35rem;
-    font-weight: 700;
-    color: #ffe39f;
-    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.9);
+    font-size: 2.75rem;
+    font-weight: normal;
+    color: #ffe2ad;
+    text-shadow: 0 4px 0 #1f1109, 0 6px 14px rgba(0, 0, 0, 0.85);
     letter-spacing: 2px;
+    line-height: 1.05;
     margin-bottom: 4px;
 }
 
 .main-subtitle {
     font-family: var(--font-body);
-    font-size: 1.02rem;
-    color: #e899dc;
-    letter-spacing: 0.5px;
-    margin-bottom: 22px;
+    font-size: 1.05rem;
+    color: var(--text-tan);
+    letter-spacing: 0.8px;
+    margin-bottom: 14px;
 }
 
-.menu-lore {
+/* Terraria-Inspired Item Showcase Box */
+.terraria-items-frame {
+    background: rgba(24, 14, 8, 0.78);
+    border: 2px solid #8a5a32;
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 22px;
+    box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.65);
+}
+
+.terraria-slot-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.terraria-slot {
+    width: 56px;
+    height: 56px;
+    background: linear-gradient(145deg, #623e27 0%, #3d2415 100%);
+    border: 2px solid #b57e46;
+    border-radius: 7px;
+    box-shadow:
+        inset 0 2px 4px rgba(255, 224, 178, 0.2),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.6),
+        0 3px 6px rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.terraria-slot:hover {
+    transform: translateY(-2px) scale(1.05);
+    border-color: #ffd584;
+    background: linear-gradient(145deg, #7a4e31 0%, #4d2f1c 100%);
+}
+
+.terraria-slot.empty-slot {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.terraria-slot.empty-slot:hover {
+    transform: none;
+    border-color: #b57e46;
+}
+
+.terraria-slot img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7));
+}
+
+.terraria-slot-qty {
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+    font-family: var(--font-body);
+    font-size: 0.76rem;
+    color: #fff2d6;
+    text-shadow: 1px 1px 0 #140a05, -1px -1px 0 #140a05;
+    pointer-events: none;
+}
+
+.terraria-tooltip {
+    margin-top: 10px;
     font-family: var(--font-body);
     font-size: 0.92rem;
-    color: #dcd0e8;
-    line-height: 1.6;
-    margin-bottom: 26px;
-    background: rgba(0, 0, 0, 0.28);
-    padding: 12px 16px;
-    border-radius: 10px;
-    border-left: 3px solid #e056fd;
+    color: #ffd894;
+    min-height: 22px;
 }
 
+/* Terraria-Style Buttons */
 .menu-btn-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.terraria-btn {
+    font-family: var(--font-body);
+    padding: 11px 22px;
+    font-size: 1.05rem;
+    letter-spacing: 0.8px;
+    color: #fff3dc;
+    background: linear-gradient(180deg, #6b432a 0%, #452817 100%);
+    border: 2px solid var(--border-bronze);
+    border-radius: 7px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #1e1008, inset 0 1px 0 rgba(255, 224, 178, 0.25);
+    transition: all 0.14s ease;
+}
+
+.terraria-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background: linear-gradient(180deg, #835436 0%, #59341e 100%);
+    border-color: var(--border-gold);
+    color: #ffe8b8;
+}
+
+.terraria-btn:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: 0 2px 0 #1e1008;
+}
+
+.terraria-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.terraria-btn.primary {
+    background: linear-gradient(180deg, #b86f2c 0%, #7d4316 100%);
+    border-color: var(--border-gold);
+    color: #fff8ea;
+}
+
+.terraria-btn.primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #cf8138 0%, #94511d 100%);
+}
+
+.terraria-btn.small-btn {
+    padding: 6px 14px;
+    font-size: 0.85rem;
+}
+
+/* Interactive Story & Onboarding Popup (Click-by-Click Before Monsters) */
+.story-panel {
+    background: linear-gradient(180deg, #4b2d1c 0%, #26160d 100%);
+    border: 3px solid var(--border-gold);
+    border-radius: 12px;
+    padding: 26px 32px;
+    max-width: 600px;
+    width: 93%;
+    text-align: center;
+    box-shadow: 0 24px 65px rgba(0, 0, 0, 0.9), inset 0 0 22px rgba(228, 182, 108, 0.16);
+}
+
+.story-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.story-dots {
+    display: flex;
+    gap: 8px;
+}
+
+.story-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #2b180e;
+    border: 2px solid var(--border-bronze);
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.story-dot.active {
+    background: #ffd57a;
+    border-color: #fff3d1;
+    transform: scale(1.18);
+}
+
+.story-visual-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin: 14px 0 16px;
+    flex-wrap: wrap;
+}
+
+.story-visual-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    background: rgba(24, 14, 8, 0.78);
+    border: 2px solid #9c6a3c;
+    border-radius: 8px;
+    padding: 8px 12px;
+    min-width: 88px;
+}
+
+.story-visual-card img {
+    width: 52px;
+    height: 52px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.65));
+}
+
+.story-visual-card span {
+    font-size: 0.78rem;
+    color: var(--text-tan);
+}
+
+.story-text {
+    font-family: var(--font-body);
+    font-size: 1.05rem;
+    line-height: 1.55;
+    color: var(--text-cream);
+    margin-bottom: 14px;
+}
+
+.story-tip-box {
+    background: rgba(20, 11, 6, 0.72);
+    border-left: 3px solid var(--accent-amber);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 0.92rem;
+    color: #ffe3aa;
+    margin-bottom: 18px;
+    text-align: left;
+}
+
+.story-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.story-actions .terraria-btn {
+    flex: 1;
+    min-width: 110px;
+}
+
+/* Settings & Info Boxes */
+.settings-body {
+    text-align: left;
+    margin-bottom: 18px;
     display: flex;
     flex-direction: column;
     gap: 12px;
 }
 
-.medieval-btn {
-    font-family: var(--font-heading);
-    padding: 13px 24px;
-    font-size: 0.98rem;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    color: #fff6e5;
-    background: linear-gradient(180deg, #6e2b62 0%, #44163e 100%);
-    border: 2px solid #e3b464;
-    border-radius: 12px;
-    cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+.settings-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.95rem;
+    color: var(--text-cream);
 }
 
-.medieval-btn:hover {
-    transform: translateY(-2px);
-    filter: brightness(1.15);
-    box-shadow: 0 8px 22px rgba(227, 180, 100, 0.35);
+.controls-box {
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    color: var(--text-tan);
+    line-height: 1.55;
+    background: rgba(20, 11, 6, 0.55);
+    padding: 12px 14px;
+    border-radius: 7px;
+    border-left: 3px solid var(--border-bronze);
+    text-align: left;
 }
 
-.medieval-btn.primary {
-    background: linear-gradient(180deg, #c23656 0%, #7d1831 100%);
-    border-color: #ffdf8e;
-    font-size: 1.05rem;
+/* Interactive Cauldron Cooking Minigame Modal */
+.cooking-panel {
+    background: linear-gradient(180deg, #45291a 0%, #24140c 100%);
+    border: 3px solid var(--border-gold);
+    border-radius: 10px;
+    padding: 24px 28px;
+    max-width: 720px;
+    width: 94%;
+    box-shadow: 0 24px 65px rgba(0, 0, 0, 0.9), inset 0 0 22px rgba(229, 154, 60, 0.14);
 }
 
-/* In-Game HUD Overlay */
+.cooking-header {
+    text-align: center;
+    margin-bottom: 16px;
+}
+
+.cooking-feedback {
+    font-family: var(--font-body);
+    font-size: 0.96rem;
+    color: #ffd894;
+    background: rgba(20, 11, 6, 0.55);
+    border: 1px solid rgba(184, 129, 72, 0.45);
+    border-radius: 6px;
+    padding: 8px 14px;
+    margin-top: 6px;
+}
+
+.cooking-workspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.cooking-column {
+    background: rgba(20, 11, 6, 0.65);
+    border: 2px solid #7d502d;
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.cooking-col-title {
+    font-family: var(--font-body);
+    font-size: 0.88rem;
+    color: var(--text-tan);
+}
+
+.cooking-grid {
+    min-height: 70px;
+}
+
+.cooking-cauldron-visual {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.cauldron-3d-thumb {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 10px rgba(229, 154, 60, 0.45));
+    animation: cauldronBob 1.8s ease-in-out infinite;
+}
+
+@keyframes cauldronBob {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-3px) scale(1.04); }
+}
+
+.cooking-stir-box {
+    background: rgba(20, 11, 6, 0.7);
+    border: 2px solid #7d502d;
+    border-radius: 8px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.stir-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    color: var(--text-cream);
+}
+
+.heat-meter-track {
+    position: relative;
+    height: 20px;
+    background: #1c0f08;
+    border: 2px solid #8a5a32;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.heat-sweet-spot {
+    position: absolute;
+    left: 37%;
+    width: 26%;
+    top: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, rgba(229, 154, 60, 0.35), rgba(255, 213, 107, 0.85), rgba(229, 154, 60, 0.35));
+    border-left: 2px solid #ffe08a;
+    border-right: 2px solid #ffe08a;
+}
+
+.heat-needle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #fff8e7;
+    box-shadow: 0 0 8px #ffffff;
+}
+
+.infusion-track {
+    height: 10px;
+    background: #1c0f08;
+    border: 1px solid #8a5a32;
+    border-radius: 99px;
+    overflow: hidden;
+}
+
+.infusion-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #b86f2c, #f2c572);
+    transition: width 0.16s ease;
+}
+
+.cooking-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+/* ============================================================================
+   IN-GAME HUD OVERLAY
+   ============================================================================ */
 #hud-overlay {
     position: fixed;
     inset: 0;
-    z-index: 15;
+    z-index: 20;
     pointer-events: none;
     display: none;
 }
 
-/* ============================================================================
-   1. PAINEL DE STATUS DA PERSONAGEM (MINIMALISTA, SEM QUADRO/FUNDO/BORDAS)
-   ============================================================================ */
+/* Top-Left: Status Bars */
 .hud-top-left {
     position: absolute;
-    top: 24px;
+    top: 22px;
     left: 24px;
-    background: transparent;
-    border: none;
-    border-radius: 0;
-    padding: 0;
-    width: 250px;
-    box-shadow: none;
+    width: 268px;
     display: flex;
     flex-direction: column;
-    gap: 11px;
-    pointer-events: none;
-    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.85));
+    gap: 9px;
+    background: rgba(34, 20, 12, 0.84);
+    border: 2px solid rgba(184, 129, 72, 0.65);
+    border-radius: 9px;
+    padding: 12px 14px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
+}
+
+.hud-header-pills {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 2px;
+}
+
+.stage-pill {
+    font-family: var(--font-heading);
+    font-size: 0.84rem;
+    color: #ffe3aa;
+    letter-spacing: 0.8px;
+}
+
+.status-pill {
+    font-family: var(--font-body);
+    font-size: 0.7rem;
+    padding: 2px 9px;
+    border-radius: 99px;
+    border: 1px solid;
+}
+
+.pill-healthy { background: rgba(79, 157, 105, 0.25); border-color: #7bc950; color: #b7f097; }
+.pill-warn { background: rgba(229, 154, 60, 0.25); border-color: #e59a3c; color: #ffd48a; }
+.pill-danger { background: rgba(217, 83, 79, 0.30); border-color: #ff6b6b; color: #ffb3b3; }
+
+.hud-quick-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 2px;
+    pointer-events: auto;
+}
+
+.hud-mini-btn {
+    flex: 1;
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    padding: 5px 8px;
+    color: #ffe8c2;
+    background: linear-gradient(180deg, #5e3a24 0%, #3d2415 100%);
+    border: 1px solid var(--border-bronze);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.hud-mini-btn:hover {
+    background: linear-gradient(180deg, #7a4c2f 0%, #4e2e1b 100%);
+    border-color: var(--border-gold);
 }
 
 .stat-row {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    margin-bottom: 0;
 }
 
 .stat-label-line {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
-    font-family: var(--font-hud);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    color: #e5d8c3;
-    text-transform: uppercase;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.85);
+    justify-content: space-between;
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    letter-spacing: 0.6px;
+    color: var(--text-cream);
 }
 
 .stat-label-title {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: 6px;
 }
 
+.stat-val-text {
+    font-size: 0.74rem;
+    color: var(--text-tan);
+}
+
 .stat-icon {
-    display: inline-block;
     flex-shrink: 0;
-    opacity: 0.9;
 }
 
-.stat-icon.icon-hp {
-    color: #ff4757;
-    filter: drop-shadow(0 0 4px rgba(255, 71, 87, 0.55));
-}
-
-.stat-icon.icon-energy {
-    color: #ffd32a;
-    filter: drop-shadow(0 0 4px rgba(255, 211, 42, 0.55));
-}
-
-.stat-icon.icon-contam {
-    color: #c56cf0;
-    filter: drop-shadow(0 0 4px rgba(197, 108, 240, 0.55));
-}
+.icon-hp { color: #e26d5c; }
+.icon-energy { color: #f2c572; }
+.icon-contam { color: #95b46a; }
 
 .stat-bar-track {
-    width: 100%;
-    height: 7px;
-    background: rgba(14, 8, 20, 0.75);
-    border: 1px solid rgba(227, 180, 100, 0.3);
-    border-radius: 3px;
+    height: 8px;
+    background: rgba(18, 10, 5, 0.85);
+    border-radius: 99px;
     overflow: hidden;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
-    backdrop-filter: blur(2px);
+    border: 1px solid rgba(184, 129, 72, 0.45);
 }
 
 .bar-fill {
     height: 100%;
-    transition: width 0.15s ease-out;
-    border-radius: 2px;
+    border-radius: 99px;
+    transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-#bar-hp-fill {
-    background: linear-gradient(90deg, #991b1b 0%, #e11d48 60%, #ff4d6d 100%);
-    box-shadow: 0 0 8px rgba(255, 77, 109, 0.45);
-}
+#bar-hp-fill { background: linear-gradient(90deg, #a83c32, #e26d5c); }
+#bar-energy-fill { background: linear-gradient(90deg, #c47d2b, #f2c572); }
+#bar-contam-fill { background: linear-gradient(90deg, #5c7d38, #9ec46a); }
 
-#bar-energy-fill {
-    background: linear-gradient(90deg, #b45309 0%, #d97706 50%, #fbbf24 100%);
-    box-shadow: 0 0 8px rgba(251, 191, 36, 0.4);
-}
-
-#bar-contam-fill {
-    background: linear-gradient(90deg, #581c87 0%, #7e22ce 50%, #c084fc 100%);
-    box-shadow: 0 0 8px rgba(192, 132, 252, 0.45);
-}
-
-/* ============================================================================
-   TOP-RIGHT: ARTISANAL ALCHEMY GRIMOIRE CARD
-   ============================================================================ */
+/* Top-Right: Terraria-Style Side Recipe & Quantity Status Card */
 #hud-recipe-card {
     position: absolute;
-    top: 20px;
-    right: 20px;
-    background: linear-gradient(160deg, #1b1226 0%, #0d0816 100%);
-    color: #ede2d3;
-    border: 1px solid rgba(201, 158, 90, 0.45);
-    border-radius: 12px;
-    padding: 16px 18px;
-    width: 320px;
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.85), inset 0 0 25px rgba(0, 0, 0, 0.7);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    backdrop-filter: blur(4px);
+    top: 22px;
+    right: 24px;
+    width: 288px;
+    background: linear-gradient(165deg, rgba(56, 34, 20, 0.94) 0%, rgba(30, 17, 10, 0.96) 100%);
+    border: 2px solid var(--border-bronze);
+    border-radius: 8px;
+    padding: 14px 16px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.72), inset 0 0 16px rgba(184, 129, 72, 0.12);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
-#hud-recipe-card:hover {
-    border-color: rgba(227, 180, 100, 0.75);
-    box-shadow: 0 16px 45px rgba(0, 0, 0, 0.9), 0 0 15px rgba(201, 158, 90, 0.15);
+#hud-recipe-card.expanded-recipe {
+    transform: scale(1.05);
+    border-color: var(--border-gold);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85), 0 0 18px rgba(228, 182, 108, 0.3);
 }
 
 .grimoire-header {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid rgba(201, 158, 90, 0.25);
-    padding-bottom: 6px;
-    margin-bottom: 8px;
+    justify-content: center;
+    margin-bottom: 4px;
 }
 
 .grimoire-tag {
-    font-family: var(--font-heading);
-    font-size: 0.66rem;
-    font-weight: 700;
-    letter-spacing: 2px;
-    color: #d4a857;
+    font-family: var(--font-body);
+    font-size: 0.7rem;
+    letter-spacing: 1.5px;
+    color: var(--border-gold);
     text-transform: uppercase;
-    text-shadow: 0 0 8px rgba(212, 168, 87, 0.4);
 }
 
 #hud-recipe-title {
     font-family: var(--font-heading);
     font-size: 1.05rem;
-    font-weight: 800;
-    letter-spacing: 1.2px;
-    color: #ffe6a3;
+    color: #ffe3aa;
+    text-align: center;
+    letter-spacing: 1px;
+    padding-bottom: 8px;
     margin-bottom: 10px;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+    border-bottom: 1px solid rgba(184, 129, 72, 0.35);
 }
 
 #hud-recipe-list {
@@ -345,21 +757,23 @@ body, html {
 
 .recipe-item {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    background: rgba(30, 20, 44, 0.65);
-    border: 1px solid rgba(201, 158, 90, 0.15);
+    justify-content: space-between;
+    padding: 5px 8px;
+    background: rgba(20, 11, 6, 0.65);
+    border: 1px solid rgba(138, 90, 50, 0.45);
     border-radius: 6px;
-    padding: 6px 10px;
     font-size: 0.84rem;
-    color: #e2d9cc;
-    transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .recipe-item.done {
-    background: rgba(34, 197, 94, 0.14);
-    border-color: rgba(34, 197, 94, 0.4);
-    color: #a7f3d0;
+    border-color: rgba(123, 201, 80, 0.5);
+    background: rgba(38, 52, 24, 0.45);
+}
+
+.recipe-item.excess {
+    border-color: rgba(229, 154, 60, 0.75);
+    background: rgba(68, 40, 14, 0.55);
 }
 
 .recipe-item-left {
@@ -368,294 +782,283 @@ body, html {
     gap: 8px;
 }
 
-.recipe-ing-icon {
-    font-size: 0.95rem;
+.recipe-ing-thumb {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    background: rgba(62, 37, 23, 0.8);
+    border: 1px solid #9c6a3c;
+    border-radius: 4px;
+    padding: 2px;
 }
 
 .recipe-ing-name {
     font-family: var(--font-body);
-    font-weight: 500;
-    font-size: 0.84rem;
+    color: var(--text-cream);
 }
 
 .recipe-item-right {
     display: flex;
-    align-items: center;
-    gap: 7px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
 }
 
 .recipe-ing-qty {
-    font-family: var(--font-heading);
-    font-weight: 700;
-    font-size: 0.80rem;
-    letter-spacing: 1px;
-    color: #ffe299;
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    color: var(--text-cream);
 }
 
-.recipe-seal-icon {
-    font-size: 0.75rem;
-    color: #c99e5a;
+.recipe-status-tag {
+    font-family: var(--font-body);
+    font-size: 0.68rem;
 }
 
-.recipe-item.done .recipe-seal-icon {
-    color: #4ade80;
-    text-shadow: 0 0 6px rgba(74, 222, 128, 0.6);
+.recipe-status-tag.missing { color: #e2876d; }
+.recipe-status-tag.exact { color: #8fe063; }
+.recipe-status-tag.excess { color: #ffbe5c; }
+
+.hud-extra-items {
+    font-family: var(--font-body);
+    font-size: 0.76rem;
+    color: #ffbe5c;
+    margin-bottom: 8px;
+    display: none;
 }
 
 .grimoire-progress-wrap {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
 }
 
 .grimoire-progress-track {
-    width: 100%;
-    height: 5px;
-    background: rgba(10, 6, 16, 0.85);
-    border: 1px solid rgba(201, 158, 90, 0.25);
+    height: 6px;
+    background: rgba(18, 10, 5, 0.85);
     border-radius: 99px;
     overflow: hidden;
+    border: 1px solid rgba(184, 129, 72, 0.4);
     margin-bottom: 4px;
 }
 
 #hud-grimoire-progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, #d48806, #ffd13b);
-    border-radius: 99px;
+    background: linear-gradient(90deg, #b86f2c, #f2c572);
     transition: width 0.3s ease;
-    box-shadow: 0 0 8px rgba(255, 209, 59, 0.4);
 }
 
 #hud-grimoire-count-summary {
-    font-family: var(--font-body);
-    font-size: 0.70rem;
-    color: #bfaecf;
+    font-size: 0.74rem;
+    color: var(--text-tan);
     text-align: right;
 }
 
 #hud-objective-text {
-    font-family: var(--font-body);
-    font-size: 0.80rem;
-    background: rgba(0, 0, 0, 0.4);
-    border-left: 2px solid #c99e5a;
-    padding: 7px 10px;
-    border-radius: 4px;
-    color: #d6cae6;
-    line-height: 1.45;
+    font-size: 0.8rem;
+    color: var(--text-tan);
+    line-height: 1.4;
+    border-top: 1px solid rgba(184, 129, 72, 0.25);
+    padding-top: 8px;
 }
 
 #hud-objective-text.objective-ready {
-    background: rgba(255, 211, 42, 0.14);
-    border-left-color: #ffd32a;
-    color: #fff6d1;
-    text-shadow: 0 0 6px rgba(255, 211, 42, 0.3);
+    color: #b7e88d;
 }
 
-/* ============================================================================
-   BOTTOM-LEFT: GOTHIC COMPASS MINIMAP (CIRCULAR COMPASS ROSE)
-   ============================================================================ */
-.hud-minimap-box {
+/* Stage Banner */
+#stage-banner {
     position: absolute;
-    bottom: 22px;
-    left: 22px;
-    width: 160px;
-    height: 160px;
-    padding: 0;
-    background: transparent;
-    border: none;
-    border-radius: 50%;
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.9);
-    filter: drop-shadow(0 0 8px rgba(0, 0, 0, 0.8));
-}
-
-#minimap-canvas {
-    width: 160px;
-    height: 160px;
-    border-radius: 50%;
-    display: block;
-}
-
-/* ============================================================================
-   CONTEXTUAL CONTROLS BAR (ONLY VISIBLE NEAR CAULDRON / WITCH)
-   ============================================================================ */
-.hud-controls-bar {
-    position: absolute;
-    bottom: 25px;
+    top: 18%;
     left: 50%;
-    transform: translateX(-50%) translateY(20px);
-    background: rgba(18, 11, 26, 0.94);
-    border: 1px solid #e3b464;
-    border-radius: 14px;
-    padding: 10px 24px;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.9), 0 0 16px rgba(227, 180, 100, 0.25);
+    transform: translate(-50%, -20px);
+    opacity: 0;
+    background: linear-gradient(90deg, transparent, rgba(38, 22, 13, 0.94) 18%, rgba(38, 22, 13, 0.94) 82%, transparent);
+    border-top: 2px solid var(--border-gold);
+    border-bottom: 2px solid var(--border-gold);
+    padding: 16px 64px;
+    text-align: center;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+#stage-banner.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+#banner-title {
+    font-family: var(--font-heading);
+    font-size: 1.85rem;
+    color: #ffe3aa;
+    letter-spacing: 2px;
+}
+
+#banner-sub {
+    font-family: var(--font-body);
+    font-size: 0.96rem;
+    color: var(--text-tan);
+    margin-top: 4px;
+}
+
+/* Toasts */
+#toast-container {
+    position: absolute;
+    top: 22px;
+    left: 50%;
+    transform: translateX(-50%);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.35s ease, transform 0.35s ease;
-    z-index: 25;
+    gap: 8px;
 }
 
-.hud-controls-bar.visible-near-cauldron {
-    opacity: 1;
-    pointer-events: auto;
-    transform: translateX(-50%) translateY(0);
-}
-
-.cauldron-control-title {
-    font-family: var(--font-heading);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 1.8px;
-    color: #ffd782;
-    text-transform: uppercase;
-    text-shadow: 0 0 8px rgba(255, 215, 130, 0.4);
-}
-
-.cauldron-control-keys {
-    display: flex;
-    gap: 18px;
-    align-items: center;
+.game-toast {
+    background: rgba(42, 24, 14, 0.95);
+    border: 2px solid var(--border-bronze);
+    color: var(--text-cream);
+    padding: 8px 18px;
+    border-radius: 7px;
     font-family: var(--font-body);
-    font-size: 0.82rem;
-    color: #fff6d6;
+    font-size: 0.9rem;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
 }
 
-kbd {
-    background: #352447;
-    border: 1px solid #c99e5a;
-    border-radius: 4px;
-    padding: 1px 6px;
-    font-family: var(--font-heading);
-    font-size: 0.72rem;
-    color: #ffe299;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-}
-
-/* ============================================================================
-   INTERACTION PROMPT
-   ============================================================================ */
+/* Interaction Prompt */
 #interaction-prompt {
     position: absolute;
-    bottom: 145px;
+    bottom: 112px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(26, 15, 38, 0.92);
-    border: 2px solid #ffdf8e;
-    color: #fff6d6;
-    font-family: var(--font-heading);
-    font-weight: 700;
-    letter-spacing: 1.2px;
-    font-size: 0.95rem;
-    padding: 10px 22px;
-    border-radius: 99px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75);
+    background: rgba(34, 20, 12, 0.92);
+    border: 2px solid var(--border-gold);
+    color: #ffe6b3;
+    padding: 8px 20px;
+    border-radius: 7px;
+    font-family: var(--font-body);
+    font-size: 0.94rem;
     display: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
 }
 
-/* ============================================================================
-   NPC DIALOGUE BOX
-   ============================================================================ */
+/* Witch Dialogue Box */
 #npc-dialogue-box {
     position: absolute;
-    bottom: 28px;
+    bottom: 158px;
     left: 50%;
     transform: translateX(-50%);
-    background: linear-gradient(180deg, rgba(35, 22, 52, 0.95) 0%, rgba(19, 11, 29, 0.95) 100%);
-    border: 2px solid #e0a96d;
-    border-radius: 14px;
-    padding: 14px 22px;
-    width: 480px;
-    max-width: 85vw;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+    max-width: 600px;
+    width: 88%;
+    background: linear-gradient(180deg, rgba(54, 32, 19, 0.96) 0%, rgba(28, 16, 9, 0.98) 100%);
+    border: 2px solid var(--border-gold);
+    border-radius: 9px;
+    padding: 14px 20px;
     display: none;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.78);
 }
 
 #npc-speaker-name {
     font-family: var(--font-heading);
-    font-weight: 700;
-    letter-spacing: 1.2px;
-    color: #ffb8e6;
-    font-size: 0.88rem;
+    font-size: 1.05rem;
+    color: #ffd88a;
     margin-bottom: 4px;
 }
 
 #npc-speaker-text {
     font-family: var(--font-body);
     font-size: 0.92rem;
-    color: #f7eedc;
-    line-height: 1.5;
+    color: var(--text-cream);
+    line-height: 1.48;
 }
 
-/* ============================================================================
-   STAGE INTRO BANNER
-   ============================================================================ */
-#stage-banner {
+/* Bottom-Left Minimap + Color Legend */
+.hud-minimap-wrap {
     position: absolute;
-    top: 110px;
-    left: 50%;
-    transform: translateX(-50%) translateY(-15px);
-    background: linear-gradient(90deg, transparent, rgba(28, 14, 42, 0.92), transparent);
-    border-top: 2px solid #e3b464;
-    border-bottom: 2px solid #e3b464;
-    padding: 14px 60px;
-    text-align: center;
-    opacity: 0;
-    transition: opacity 0.4s ease, transform 0.4s ease;
-}
-
-#stage-banner.visible {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-}
-
-#banner-title {
-    font-family: var(--font-heading);
-    font-size: 1.55rem;
-    font-weight: 700;
-    color: #ffe39f;
-    letter-spacing: 2.2px;
-}
-
-#banner-sub {
-    font-family: var(--font-body);
-    font-size: 0.90rem;
-    color: #f0c2ff;
-    margin-top: 4px;
-    letter-spacing: 0.5px;
-}
-
-/* ============================================================================
-   TOAST NOTIFICATIONS
-   ============================================================================ */
-#toast-container {
-    position: absolute;
-    top: 195px;
-    left: 50%;
-    transform: translateX(-50%);
+    bottom: 20px;
+    left: 24px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
     align-items: center;
+    gap: 6px;
 }
 
-.game-toast {
-    background: rgba(25, 16, 38, 0.9);
-    border: 1px solid #e3b464;
-    color: #ffe9b5;
-    padding: 7px 18px;
+.hud-minimap-box {
+    width: 154px;
+    height: 154px;
+    border-radius: 50%;
+    background: rgba(24, 14, 8, 0.86);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.minimap-legend {
+    display: flex;
+    gap: 10px;
+    background: rgba(34, 20, 12, 0.86);
+    border: 1px solid rgba(184, 129, 72, 0.55);
     border-radius: 99px;
-    font-family: var(--font-body);
-    font-size: 0.86rem;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    animation: fadeToast 3.1s forwards;
+    padding: 3px 12px;
+    font-size: 0.72rem;
+    color: var(--text-tan);
 }
 
-@keyframes fadeToast {
-    0% { opacity: 0; transform: translateY(10px); }
-    12% { opacity: 1; transform: translateY(0); }
-    85% { opacity: 1; }
-    100% { opacity: 0; transform: translateY(-8px); }
+.minimap-legend span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.dot-gold { background: #ffd32a; }
+.dot-green { background: #38ff88; }
+.dot-red { background: #ff4757; }
+
+/* Always-Visible Simple Key Guide Bar */
+.hud-controls-bar {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    opacity: 0;
+    background: rgba(34, 20, 12, 0.88);
+    border: 2px solid var(--border-bronze);
+    border-radius: 8px;
+    padding: 8px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: opacity 0.25s ease;
+}
+
+.hud-controls-bar.always-visible,
+.hud-controls-bar.visible-near-cauldron {
+    opacity: 1;
+}
+
+.cauldron-control-title {
+    font-family: var(--font-heading);
+    font-size: 0.85rem;
+    color: #ffd88a;
+}
+
+.cauldron-control-keys {
+    display: flex;
+    gap: 14px;
+    font-size: 0.82rem;
+    color: var(--text-tan);
+}
+
+kbd {
+    background: #4d2e1b;
+    border: 1px solid var(--border-bronze);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: var(--font-body);
+    color: #ffe6b3;
 }

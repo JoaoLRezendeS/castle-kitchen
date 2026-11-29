@@ -1,123 +1,93 @@
-# 🏰 Castle Kitchen: The Last Recipe 🔪🍲
+# Castle Kitchen: The Last Recipe
 
-Um jogo de ação, exploração em masmorra e culinária mágica em 3D em terceira pessoa, construído com tecnologias web puras (WebGL/Three.js) e assets 3D modelados no Blender.
-
----
-
-## 📖 Descrição do Projeto
-
-**Castle Kitchen: The Last Recipe** coloca o jogador no controle de **Kamisato Ayaka**, que explora os corredores sombrios e perigosos de um castelo gótico medieval em ruínas. Acompanhada pela sábia Bruxa Morgana junto ao Caldeirão Arcano, Ayaka deve coletar ingredientes raros, combater esqueletos amaldiçoados com sua afiada faca de cozinha, curar a contaminação mística e preparar infusões alquímicas lendárias para restaurar a ordem no reino.
+Jogo 3D em terceira pessoa de ação, exploração e culinária em navegador, desenvolvido com Three.js (WebGL) e modelos 3D em formato `.glb` produzidos no Blender 5.2.
 
 ---
 
-## 🎯 Objetivo e Funcionalidades
+## Descrição
 
-### Objetivo
-Sobreviver aos perigos das masmorras do castelo, recolher os ingredientes de cada receita indicada no Grimório Alquímico, retornar com segurança ao caldeirão e cozinhar os pratos mágicos necessários para avançar de fase e resgatar companheiros aprisionados.
-
-### Funcionalidades Principais
-- **Protagonista Kamisato Ayaka**:
-  - Modelo 3D estilizado com proporção exata de 1,37m de altura no espaço do jogo.
-  - Traje clássico *Flawless Radiance* com cabelos azul-claros/lilás, franja característica e detalhes em alta fidelidade.
-  - Empunhadura da faca de cozinha de precisão integrada ao esqueleto (`HandR`).
-- **Sistema de Combate e Sobrevivência**:
-  - Ataque dinâmico corpo a corpo com a faca, capaz de desmembrar e derrotar esqueletos, cortar teias de aranha pegajosas e quebrar barris de suprimentos.
-  - Barra de Vida (HP), Barra de Energia (Stamina para corrida e esquivas) e Barra de Contaminação (aumenta em áreas tóxicas com névoa púrpura e esporos).
-  - Poções e medicamentos espalhados pelas salas para desintoxicação e cura.
-- **Inimigos 3D**:
-  - Esqueletos 3D detalhados com anatomia realista estilizada de RPG de fantasia, inteligência artificial de perseguição e detecção por linha de visão.
-- **Caldeirão e Infusão Alquímica**:
-  - Sistema de receitas com níveis progressivos, exigindo combinações de cenouras arcanas, cogumelos luminescentes, ervas medicinais, carne de caça e cristais de açúcar mágico.
-  - Indicadores dinâmicos no HUD com feedback visual e sonoro de coleta e preparo.
-- **Exploração e Navegação**:
-  - Radar Minimapa com escaneamento e rastreamento em tempo real de objetivos, inimigos, caldeirão e saídas.
-  - Sistema de névoa volumétrica e iluminação dinâmica com sombras em tempo real.
-- **Sistema de Morte e Renascimento (Respawn)**:
-  - Ao ser derrotado, a tela de Game Over apresenta o botão imediato **"✨ Renascer no Início da Fase"**, restaurando atributos e reposicionando o jogador no ponto de partida da fase atual sem perda de progresso nem necessidade de recarregar a página.
+Em **Castle Kitchen: The Last Recipe**, a protagonista precisa explorar as salas de um castelo, enfrentar esqueletos e múmias rastejantes, cortar teias de aranha, evitar fungos tóxicos e coletar a quantidade exata de ingredientes de cada receita para prepará-la no caldeirão da bruxa Morgana e avançar de fase.
 
 ---
 
-## 🛠️ Tecnologias Utilizadas
+## Funcionalidades
 
-- **Renderizador 3D**: [Three.js](https://threejs.org/) (WebGL / GLTFLoader)
-- **Modelagem e Texturização 3D**: [Blender](https://www.blender.org/) 5.2 LTS (modelos exportados em formato `.glb` e salvos em `.blend`)
-- **Linguagens**:
-  - JavaScript moderno (ES6+ modular)
-  - HTML5 & CSS3 (design de interface de usuário gótica, glassmorphism e responsiva)
-  - Python 3 (scripts de automação, pipelines de conversão de assets e servidor HTTP local)
-- **Áudio**: Web Audio API para reprodução e mixagem de efeitos sonoros procedurais e ambientais.
+- **Introdução interativa por cliques**: popup em 4 etapas exibido antes do combate para apresentar a história, os perigos, a leitura dos ingredientes e o uso do caldeirão.
+- **Protagonista 3D (`chibi_heroine.glb`)**: modelo anime chibi (`Girl_Anime`) normalizado para 1,38 m com adaga (`ayaka_fantasy_dagger.glb`) na mão direita, movimentação em terceira pessoa, corrida, esquiva e combo de ataque.
+- **Inimigos e obstáculos**:
+  - Esqueletos (`skeleton_enemy.glb`) com patrulha, guarda e perseguição.
+  - Múmias rastejantes (`MummyEnemy.js`) no mesmo estilo low-poly dos esqueletos.
+  - Teias de aranha que bloqueiam ou reduzem a velocidade até serem cortadas.
+  - Fungos tóxicos que elevam a barra de veneno e frascos de antídoto para cura.
+- **Gestão de receita no menu lateral**: miniaturas 3D renderizadas em tempo real (`ItemIconRenderer.js`) mostrando se cada item está em falta, na medida exata ou em excesso.
+- **Minigame do Caldeirão**: ao retornar ao caldeirão no fim da fase, o jogador adiciona os ingredientes da bolsa na panela, corrige eventuais excessos e mistura na faixa dourada da barra de calor para concluir o prato.
+- **Navegação e usabilidade**: interface em tons marrons inspirada em Terraria, minimapa com legenda de cores, barra fixa de comandos, botão de ajuda acessível durante o jogo e opção de renascer no início da fase em caso de derrota.
 
 ---
 
-## 📁 Estrutura de Pastas
+## Tecnologias Utilizadas
+
+- **Three.js** (`WebGL` e `GLTFLoader`)
+- **Blender 5.2 LTS** (modelagem e exportação `.blend` / `.glb`)
+- **HTML5, CSS3 e JavaScript (ES6+)**
+- **Web Audio API** (`SoundSystem.js`)
+- **Python 3** (servidor HTTP local e scripts do Blender)
+
+---
+
+## Estrutura do Projeto
 
 ```text
-Castle_Kitchen/
+castle-kitchen/
 ├── assets/
-│   ├── blend/                       # Arquivos-fonte originais do Blender (.blend)
-│   │   ├── chibi_heroine.blend
-│   │   ├── skeleton_enemy.blend
-│   │   ├── witch_npc.blend
-│   │   └── ...
-│   └── models/                      # Modelos 3D otimizados para Web (.glb)
-│       ├── ayaka_fantasy_dagger.glb # Faca de cozinha da protagonista
-│       ├── chibi_heroine.glb        # Modelo 3D da Kamisato Ayaka (1,37m)
-│       ├── skeleton_enemy.glb       # Esqueleto inimigo detalhado
-│       ├── cooking_cauldron.glb     # Caldeirão alquímico
-│       ├── witch_npc.glb            # Bruxa Morgana
-│       ├── ing_*.glb                # Ingredientes coletáveis (cenoura, ervas, etc.)
-│       └── prop_*.glb               # Objetos e obstáculos interativos
-├── blender_scripts/                 # Scripts Python para geração e modificação de modelos no Blender
+│   ├── blend/                        # Arquivos-fonte do Blender (.blend)
+│   ├── fonts/                        # Fontes Ground Castle e Matcha Style
+│   └── models/                       # Modelos 3D otimizados para Web (.glb)
+├── blender_scripts/                  # Scripts Python para geração de modelos no Blender
 │   ├── generate_assets.py
 │   ├── generate_heroine.py
 │   └── generate_props.py
-├── lib/                             # Bibliotecas externas de renderização
-│   ├── three.min.js                 # Three.js core
-│   └── GLTFLoader.js                # Carregador de malhas GLTF/GLB
-├── src/                             # Código-fonte modular da aplicação
-│   ├── engine/                      # Motores de renderização, som e geração de masmorras
-│   │   ├── AssetRegistry.js
-│   │   ├── CastleBuilder.js
-│   │   └── SoundSystem.js
-│   ├── entities/                    # Entidades e controladores de gameplay
-│   │   ├── PlayerController.js
-│   │   └── SkeletonEnemy.js
-│   ├── systems/                     # Regras de negócios e progressão
-│   │   └── RecipeLevels.js
-│   ├── ui/                          # Folhas de estilo da interface do usuário
-│   │   └── styles.css
-│   └── main.js                      # Ponto de entrada modular do jogo
-├── index.html                       # Página inicial para execução modular via servidor local
-├── Castle_Kitchen_Jogo_Completo.html# Versão autocontida (standalone) para navegadores
-├── DOCUMENTACAO_ASSETS_3D_LICENCAS.md # Registro completo de procedência e licenças de assets 3D
-├── JOGAR_CASTLE_KITCHEN.bat         # Inicializador automático para Windows
-├── pack_project.py                  # Script utilitário para empacotamento do projeto
-├── run_game.py                      # Servidor HTTP local leve em Python
-├── .gitignore                       # Filtro de versionamento Git
-└── README.md                        # Esta documentação
+├── lib/                              # Bibliotecas Three.js e GLTFLoader
+├── src/
+│   ├── engine/
+│   │   ├── AssetRegistry.js          # Carregamento de texturas e clonagem de modelos
+│   │   ├── CastleBuilder.js          # Construção das 4 fases a partir do grid
+│   │   ├── ItemIconRenderer.js       # Geração de miniaturas 3D dos itens
+│   │   └── SoundSystem.js            # Efeitos sonoros e música via Web Audio API
+│   ├── entities/
+│   │   ├── MummyEnemy.js             # Inimigo múmia rastejante
+│   │   ├── PlayerController.js       # Controle, combate e animações da protagonista
+│   │   └── SkeletonEnemy.js          # Inimigo esqueleto
+│   ├── systems/
+│   │   └── RecipeLevels.js           # Catálogo de ingredientes e mapas das 4 fases
+│   ├── ui/
+│   │   └── styles.css                # Estilização dos menus, caldeirão e HUD
+│   └── main.js                       # Loop principal, interface e minigame do caldeirão
+├── index.html                        # Página principal do jogo
+├── JOGAR_CASTLE_KITCHEN.bat          # Atalho de inicialização no Windows
+├── run_game.py                       # Servidor HTTP local em Python (porta 8085)
+├── pack_project.py                   # Utilitário de empacotamento
+├── DOCUMENTACAO_ASSETS_3D_LICENCAS.md
+└── README.md
 ```
 
 ---
 
-## 📋 Requisitos para Instalação
+## Requisitos
 
-- **Navegador Moderno** com suporte a WebGL 2.0 (Google Chrome, Mozilla Firefox, Microsoft Edge, Brave, etc.).
-- **Python 3.8+** (opcional, recomendado para subir o servidor local de assets GLB).
-- **Blender 4.0+ / 5.x** (opcional, necessário somente se desejar editar os modelos `.blend` diretamente).
+- Navegador moderno com suporte a WebGL 2.0 (Chrome, Edge, Firefox ou Brave).
+- Python 3.8 ou superior para executar o servidor local.
+- Blender 5.2 (opcional, apenas para editar os modelos `.blend`).
 
 ---
 
-## 🚀 Passo a Passo para Executar Localmente
+## Como Executar
 
-### Opção 1: Inicializador Rápido no Windows
-Dê dois cliques no arquivo executável em lote:
-```bat
-JOGAR_CASTLE_KITCHEN.bat
-```
-O script iniciará um servidor HTTP local automaticamente e abrirá seu navegador padrão no jogo.
+### Opção 1: Pelo arquivo `.bat` (Windows)
+Execute o arquivo `JOGAR_CASTLE_KITCHEN.bat`.
 
-### Opção 2: Via Terminal com Python
-1. Clone ou baixe o repositório em sua máquina:
+### Opção 2: Pelo terminal
+1. Clone o repositório:
    ```bash
    git clone https://github.com/JoaoLRezendeS/castle-kitchen.git
    cd castle-kitchen
@@ -126,51 +96,38 @@ O script iniciará um servidor HTTP local automaticamente e abrirá seu navegado
    ```bash
    python run_game.py
    ```
-   *(Ou alternativamente: `python -m http.server 8085`)*
-3. Acesse em seu navegador:
+3. Abra no navegador:
    ```text
    http://localhost:8085/index.html
    ```
 
-### Opção 3: Versão Autocontida (Sem necessidade de servidor)
-Você pode abrir diretamente o arquivo `Castle_Kitchen_Jogo_Completo.html` com dois cliques em qualquer navegador compatível com WebGL.
-
 ---
 
-## ⚙️ Variáveis de Ambiente e Configuração
+## Controles
 
-O projeto roda inteiramente no lado do cliente (Client-Side WebGL) e não requer conexão com banco de dados externo ou chaves de API pagas.
-
-Caso venha a integrar serviços de backend ou telemetria em implementações futuras, utilize um arquivo `.env` na raiz do projeto seguindo o modelo:
-
-```env
-# Exemplo de configuração (não comitar valores reais)
-PORT=8085
-HOST=localhost
-GAME_ENV=development
-API_ENDPOINT=
-ANALYTICS_KEY=
-```
-
-> **Aviso de Segurança**: Arquivos `.env` e arquivos com extensões de credenciais (`*.pem`, `*.key`, `credentials/`) estão devidamente registrados no `.gitignore` e nunca devem ser versionados.
-
----
-
-## 🎮 Controles do Jogo
-
-| Tecla / Comando | Ação |
+| Comando | Ação |
 | :--- | :--- |
-| **W, A, S, D** | Movimentação da personagem em 3ª pessoa |
-| **Mouse (Mover)** | Rotação orbital da câmera |
-| **SHIFT** | Correr (consome Energia) |
-| **ESPAÇO** | Esquiva rápida e salto acrobático |
-| **Botão Esquerdo do Mouse** | Atacar com a Faca (derrotar esqueletos, cortar teias e destruir barris) |
-| **E** | Interagir / Coletar Ingrediente / Ingerir Medicamento / Cozinhar no Caldeirão |
-| **TAB** | Abrir / Destacar Grimório com objetivos da receita |
-| **ESC** | Menu de Pausa (Retomar, Reiniciar Fase, Sair) |
+| **W, A, S, D** ou **Setas** | Movimentar a personagem |
+| **Mouse** | Girar câmera |
+| **SHIFT** | Correr |
+| **ESPAÇO** | Esquiva rápida / Mexer panela no caldeirão |
+| **Botão Esquerdo do Mouse** | Atacar inimigos, cortar teias e quebrar barris |
+| **E** | Coletar item, usar antídoto, conversar ou abrir o caldeirão |
+| **TAB** | Destacar painel lateral da receita |
+| **ESC** | Pausar ou fechar janelas |
 
 ---
 
-## 📄 Licenças e Créditos
+## Equipe
 
-Consulte o arquivo [DOCUMENTACAO_ASSETS_3D_LICENCAS.md](DOCUMENTACAO_ASSETS_3D_LICENCAS.md) para detalhes completos sobre as referências e direitos dos assets e modelos 3D utilizados.
+- Jaqueline Conceição de Jesus
+- João Lucas Rezende Souza
+- Pedro Igor Campos Costa
+
+Curso de Bacharelado em Ciência da Computação (UNIJORGE).
+
+---
+
+## Licenças
+
+As referências e licenças dos modelos 3D externos estão registradas em [DOCUMENTACAO_ASSETS_3D_LICENCAS.md](DOCUMENTACAO_ASSETS_3D_LICENCAS.md).

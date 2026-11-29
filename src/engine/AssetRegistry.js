@@ -9,12 +9,12 @@ class AssetRegistry {
     }
 
     generateProceduralTextures() {
-        // 1. Stone Wall Texture
+        // 1. Warm Brown Stone Wall Texture
         const wallCanvas = document.createElement('canvas');
         wallCanvas.width = 256;
         wallCanvas.height = 256;
         const wctx = wallCanvas.getContext('2d');
-        wctx.fillStyle = '#231f2b';
+        wctx.fillStyle = '#2d1e15';
         wctx.fillRect(0, 0, 256, 256);
 
         const rows = 4;
@@ -26,12 +26,12 @@ class AssetRegistry {
             for (let c = -1; c <= cols; c++) {
                 const x = c * bw + offset;
                 const y = r * bh;
-                const shade = 38 + Math.floor(Math.random() * 20);
-                wctx.fillStyle = `rgb(${shade}, ${shade - 3}, ${shade + 8})`;
+                const shade = 58 + Math.floor(Math.random() * 22);
+                wctx.fillStyle = `rgb(${shade + 14}, ${shade - 4}, ${shade - 18})`;
                 wctx.fillRect(x + 3, y + 3, bw - 6, bh - 6);
-                // Moss/dark cracks
+                // Warm dark oak cracks
                 if (Math.random() < 0.35) {
-                    wctx.fillStyle = 'rgba(20, 45, 30, 0.35)';
+                    wctx.fillStyle = 'rgba(38, 24, 14, 0.45)';
                     wctx.fillRect(x + 8, y + bh - 14, bw - 18, 8);
                 }
             }
@@ -41,17 +41,17 @@ class AssetRegistry {
         wallTex.wrapT = THREE.RepeatWrapping;
         this.textures.stoneWall = wallTex;
 
-        // 2. Castle Cobblestone Floor Texture
+        // 2. Warm Brown Castle Cobblestone Floor Texture
         const floorCanvas = document.createElement('canvas');
         floorCanvas.width = 256;
         floorCanvas.height = 256;
         const fctx = floorCanvas.getContext('2d');
-        fctx.fillStyle = '#18151f';
+        fctx.fillStyle = '#20150e';
         fctx.fillRect(0, 0, 256, 256);
         for (let y = 0; y < 4; y++) {
             for (let x = 0; x < 4; x++) {
-                const v = 28 + ((x + y) % 2) * 8 + Math.floor(Math.random() * 6);
-                fctx.fillStyle = `rgb(${v}, ${v - 2}, ${v + 5})`;
+                const v = 42 + ((x + y) % 2) * 10 + Math.floor(Math.random() * 8);
+                fctx.fillStyle = `rgb(${v + 12}, ${v - 2}, ${v - 14})`;
                 fctx.fillRect(x * 64 + 2, y * 64 + 2, 60, 60);
             }
         }
@@ -80,7 +80,8 @@ class AssetRegistry {
             { key: 'ing_onion', url: 'assets/models/ing_onion.glb' },
             { key: 'ing_meat', url: 'assets/models/ing_meat.glb' },
             { key: 'ing_herb', url: 'assets/models/ing_herb.glb' },
-            { key: 'ing_crystal', url: 'assets/models/ing_crystal.glb' }
+            { key: 'ing_crystal', url: 'assets/models/ing_crystal.glb' },
+            { key: 'dagger', url: 'assets/models/ayaka_fantasy_dagger.glb' }
         ];
 
         const cacheBust = `?v=${Date.now()}`;
@@ -118,12 +119,44 @@ class AssetRegistry {
             const fallback = new THREE.Group();
             const m = new THREE.Mesh(
                 new THREE.SphereGeometry(0.3, 12, 12),
-                new THREE.MeshStandardMaterial({ color: 0xff55aa })
+                new THREE.MeshStandardMaterial({ color: 0xd98b45 })
             );
             fallback.add(m);
             return fallback;
         }
-        return orig.clone(true);
+        return this._cloneWithSkeleton(orig);
+    }
+
+    _cloneWithSkeleton(source) {
+        const sourceLookup = new Map();
+        const cloneLookup = new Map();
+        const clone = source.clone(true);
+
+        const parallelTraverse = (a, b, callback) => {
+            callback(a, b);
+            for (let i = 0; i < a.children.length; i++) {
+                parallelTraverse(a.children[i], b.children[i], callback);
+            }
+        };
+
+        parallelTraverse(source, clone, (sourceNode, clonedNode) => {
+            cloneLookup.set(sourceNode, clonedNode);
+            sourceLookup.set(clonedNode, sourceNode);
+        });
+
+        clone.traverse((node) => {
+            if (!node.isSkinnedMesh) return;
+            const sourceMesh = sourceLookup.get(node);
+            const sourceBones = sourceMesh.skeleton.bones;
+
+            node.skeleton = sourceMesh.skeleton.clone();
+            node.bindMatrix.copy(sourceMesh.bindMatrix);
+            node.skeleton.bones = sourceBones.map((bone) => cloneLookup.get(bone));
+            node.bind(node.skeleton, node.bindMatrix);
+            node.frustumCulled = false;
+        });
+
+        return clone;
     }
 }
 

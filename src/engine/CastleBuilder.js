@@ -220,6 +220,9 @@ class CastleBuilder {
                     const bMap = { 'E': 'IDLE_AMBUSH', 'P': 'PATROL', 'G': 'GUARDIAN' };
                     const skel = new window.SkeletonEnemy(this.scene, wx, wz, bMap[ch], levelConfig.levelNumber);
                     this.enemies.push(skel);
+                } else if (ch === 'U') {
+                    const mummy = new window.MummyEnemy(this.scene, wx, wz, levelConfig.levelNumber);
+                    this.enemies.push(mummy);
                 } else if (['1', '2', '3', '4', '5'].includes(ch)) {
                     const ingKey = levelConfig.slotMapping[ch];
                     const cat = window.INGREDIENT_CATALOG[ingKey];
@@ -244,7 +247,7 @@ class CastleBuilder {
                             mesh: ingMesh,
                             id: cat.id,
                             name: cat.name,
-                            icon: cat.icon,
+                            modelKey: cat.modelKey,
                             x: wx,
                             z: wz,
                             collected: false,
@@ -266,7 +269,7 @@ class CastleBuilder {
         }
         dustGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
         const dustMat = new THREE.PointsMaterial({
-            color: 0xd8c8ff,
+            color: 0xe8cfa8,
             size: 0.06,
             transparent: true,
             opacity: 0.45

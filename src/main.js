@@ -17,11 +17,11 @@ class CastleKitchenGame {
         this.renderer.shadowMap.enabled = true;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-        // Lighting
-        this.ambientLight = new THREE.AmbientLight(0x52456e, 0.95);
+        // Warm Brown Castle Lighting
+        this.ambientLight = new THREE.AmbientLight(0x6b4f3a, 1.05);
         this.scene.add(this.ambientLight);
 
-        this.dirLight = new THREE.DirectionalLight(0xc8b8ff, 0.65);
+        this.dirLight = new THREE.DirectionalLight(0xffdcb8, 0.72);
         this.dirLight.position.set(18, 32, 16);
         this.dirLight.castShadow = true;
         this.dirLight.shadow.mapSize.width = 1024;
@@ -46,10 +46,20 @@ class CastleKitchenGame {
         this.inMenu = true;
         this.recipeBookModalOpen = false;
 
-        // Current level recipe inventory
+        // Current level recipe inventory & cooking minigame state
         this.collectedCounts = {};
         this.requiredCounts = {};
+        this.potCounts = {};
         this.allIngredientsCollected = false;
+        this.cookingOpen = false;
+        this.cookingInfusion = 0;
+        this.heatNeedlePos = 0.5;
+        this.heatNeedleDir = 1;
+
+        // Multi-step Story & Guide Popup State (Before facing monsters)
+        this.storyOpen = false;
+        this.storyStep = 0;
+        this.storyMode = 'INTRO'; // 'INTRO' | 'HELP' | 'MENU'
 
         this.clock = new THREE.Clock();
         this.totalTime = 0;
@@ -64,8 +74,11 @@ class CastleKitchenGame {
 
         await window.Assets.loadAll((progress, name) => {
             if (loadingBar) loadingBar.style.width = `${Math.floor(progress * 100)}%`;
-            if (loadingText) loadingText.textContent = `Carregando modelo 3D Blender: ${name}.glb (${Math.floor(progress * 100)}%)`;
+            if (loadingText) loadingText.textContent = `Carregando modelo 3D: ${name}.glb (${Math.floor(progress * 100)}%)`;
         });
+
+        window.ItemIcons.generateAll();
+        this.populateTerrariaMenuShowcase();
 
         this.castle = new window.CastleBuilder(this.scene);
         this.player = new window.PlayerController(this.scene);
@@ -79,7 +92,7 @@ class CastleKitchenGame {
         if (btnContinue) {
             if (this.savedLevelIndex > 0 && this.savedLevelIndex < window.GAME_LEVELS.length) {
                 btnContinue.style.display = 'inline-block';
-                btnContinue.textContent = `📖 Continuar (Fase ${this.savedLevelIndex + 1})`;
+                btnContinue.textContent = `Continuar (Fase ${this.savedLevelIndex + 1})`;
             } else {
                 btnContinue.style.display = 'none';
             }
@@ -102,20 +115,35 @@ class CastleKitchenGame {
             this.input.keys[e.code] = true;
 
             if (e.code === 'Escape') {
-                if (!this.inMenu && !this.player.isDead && !this.player.isVictory) {
+                if (this.storyOpen) {
+                    this.closeStoryPopup();
+                } else if (this.cookingOpen) {
+                    this.closeCookingMinigame();
+                } else if (!this.inMenu && !this.player.isDead && !this.player.isVictory) {
                     this.togglePause();
+                }
+            } else if (this.storyOpen) {
+                if (e.code === 'ArrowRight' || e.code === 'Enter' || e.code === 'Space') {
+                    e.preventDefault();
+                    this.nextStoryStep();
+                } else if (e.code === 'ArrowLeft') {
+                    e.preventDefault();
+                    this.prevStoryStep();
                 }
             } else if (e.code === 'Tab') {
                 e.preventDefault();
-                if (!this.inMenu && !this.isPaused) {
+                if (!this.inMenu && !this.isPaused && !this.cookingOpen) {
                     this.toggleRecipeModal();
                 }
             } else if (e.code === 'KeyE') {
-                if (!this.inMenu && !this.isPaused) {
+                if (!this.inMenu && !this.isPaused && !this.cookingOpen) {
                     this.tryInteractOrCollect();
                 }
             } else if (e.code === 'Space') {
-                if (!this.inMenu && !this.isPaused) {
+                if (this.cookingOpen) {
+                    e.preventDefault();
+                    this.stirCauldron();
+                } else if (!this.inMenu && !this.isPaused) {
                     this.player.triggerDodge();
                 }
             }
@@ -138,7 +166,7 @@ class CastleKitchenGame {
             window.SoundManager.init();
             if (e.button === 0) {
                 if (document.pointerLockElement !== this.canvas) {
-                    this.canvas.requestPointerLock?.();
+                    Promise.resolve(this.canvas.requestPointerLock?.()).catch(() => {});
                 }
                 this.performKnifeAttack();
             }
@@ -148,13 +176,17 @@ class CastleKitchenGame {
         document.getElementById('btn-new-game')?.addEventListener('click', () => {
             window.SoundManager.init();
             window.SoundManager.startAmbientMusic();
-            this.startGameAtLevel(0);
+            this.startGameAtLevel(0, true);
         });
 
         document.getElementById('btn-continue-game')?.addEventListener('click', () => {
             window.SoundManager.init();
             window.SoundManager.startAmbientMusic();
-            this.startGameAtLevel(this.savedLevelIndex);
+            this.startGameAtLevel(this.savedLevelIndex, false);
+        });
+
+        document.getElementById('btn-menu-story')?.addEventListener('click', () => {
+            this.openStoryPopup('MENU');
         });
 
         document.getElementById('btn-settings')?.addEventListener('click', () => {
@@ -167,14 +199,41 @@ class CastleKitchenGame {
         });
 
         document.getElementById('btn-quit-game')?.addEventListener('click', () => {
-            this.showToast("Obrigado por jogar Castle Kitchen: The Last Recipe! 🔪🍲");
+            this.showToast("Obrigado por jogar Castle Kitchen: The Last Recipe!");
         });
+
+        // Story / Guide Popup Buttons
+        document.getElementById('btn-story-prev')?.addEventListener('click', () => this.prevStoryStep());
+        document.getElementById('btn-story-next')?.addEventListener('click', () => this.nextStoryStep());
+        document.getElementById('btn-story-skip')?.addEventListener('click', () => this.closeStoryPopup());
+
+        // HUD Quick Help & Pause Buttons (Nielsen #3 & #10)
+        document.getElementById('btn-hud-help')?.addEventListener('click', () => {
+            if (!this.inMenu && !this.cookingOpen && !this.player.isDead && !this.player.isVictory) {
+                this.openStoryPopup('HELP');
+            }
+        });
+        document.getElementById('btn-hud-pause')?.addEventListener('click', () => {
+            if (!this.inMenu && !this.cookingOpen && !this.player.isDead && !this.player.isVictory) {
+                this.togglePause(true);
+            }
+        });
+
+        // Interactive Cooking Minigame Buttons
+        document.getElementById('btn-stir-cauldron')?.addEventListener('click', () => this.stirCauldron());
+        document.getElementById('btn-serve-dish')?.addEventListener('click', () => this.serveCauldronDish());
+        document.getElementById('btn-close-cooking')?.addEventListener('click', () => this.closeCookingMinigame());
+        document.getElementById('btn-clear-pot')?.addEventListener('click', () => this.clearCauldronPot());
 
         // Pause Menu Buttons
         document.getElementById('btn-resume')?.addEventListener('click', () => this.togglePause(false));
+        document.getElementById('btn-pause-help')?.addEventListener('click', () => {
+            document.getElementById('pause-menu').style.display = 'none';
+            this.openStoryPopup('HELP');
+        });
         document.getElementById('btn-restart-stage')?.addEventListener('click', () => {
             this.togglePause(false);
-            this.startGameAtLevel(this.currentLevelIndex);
+            this.startGameAtLevel(this.currentLevelIndex, false);
         });
         document.getElementById('btn-back-menu')?.addEventListener('click', () => {
             this.returnToMainMenu();
@@ -211,7 +270,7 @@ class CastleKitchenGame {
         });
     }
 
-    startGameAtLevel(levelIdx) {
+    startGameAtLevel(levelIdx, showStory = false) {
         this.currentLevelIndex = levelIdx;
         this.inMenu = false;
         this.isPaused = false;
@@ -222,8 +281,12 @@ class CastleKitchenGame {
         document.getElementById('gameover-modal').style.display = 'none';
         document.getElementById('hud-overlay').style.display = 'block';
 
-        this.loadStage(levelIdx, true);
-        this.canvas.requestPointerLock?.();
+        this.loadStage(levelIdx, !showStory);
+        if (showStory) {
+            this.openStoryPopup('INTRO');
+        } else {
+            Promise.resolve(this.canvas.requestPointerLock?.()).catch(() => {});
+        }
     }
 
     returnToMainMenu() {
@@ -245,7 +308,7 @@ class CastleKitchenGame {
             pauseEl.style.display = 'flex';
         } else {
             pauseEl.style.display = 'none';
-            this.canvas.requestPointerLock?.();
+            Promise.resolve(this.canvas.requestPointerLock?.()).catch(() => {});
         }
     }
 
@@ -268,8 +331,8 @@ class CastleKitchenGame {
         this.player.setPosition(spawn.x, spawn.z);
         this.cameraYaw = 0;
         this.updateStatsHUD();
-        this.showToast("✨ Você renasceu no início da fase!");
-        this.canvas.requestPointerLock?.();
+        this.showToast("Você renasceu no início da fase!");
+        Promise.resolve(this.canvas.requestPointerLock?.()).catch(() => {});
     }
 
     loadStage(levelIdx, showIntroBanner = true) {
@@ -296,7 +359,7 @@ class CastleKitchenGame {
 
         if (showIntroBanner) {
             this.showBanner(cfg.title, `Receita: ${cfg.recipeName} — ${cfg.subtitle}`);
-            this.showDialogue("🧙‍♀️ Morgana, a Bruxa do Caldeirão", cfg.npcDialogue);
+            this.showDialogue("Morgana, a Bruxa do Caldeirão", cfg.npcDialogue);
         }
     }
 
@@ -328,21 +391,21 @@ class CastleKitchenGame {
         }
         if (cutAnyWeb) {
             window.SoundManager.playWebCut();
-            this.showToast("🕸️ Teia cortada com a faca de cozinha!");
+            this.showToast("Teia cortada com a faca!");
         }
 
-        // 2. Hit Skeleton Enemies in front / proximity
-        for (const skel of this.castle.enemies) {
-            if (!skel.isDead) {
-                const dx = skel.group.position.x - px;
-                const dz = skel.group.position.z - pz;
+        // 2. Hit Enemies (Skeletons & Crawling Mummies) in front / proximity
+        for (const enemy of this.castle.enemies) {
+            if (!enemy.isDead) {
+                const dx = enemy.group.position.x - px;
+                const dz = enemy.group.position.z - pz;
                 const dist = Math.hypot(dx, dz);
                 if (dist <= reach) {
                     const dot = (dx * forwardX + dz * forwardZ) / (dist || 1);
                     if (dot > -0.35 || dist < 1.5) {
-                        const killed = skel.takeDamage(25, { x: forwardX, z: forwardZ });
+                        const killed = enemy.takeDamage(25, { x: forwardX, z: forwardZ });
                         if (killed) {
-                            this.showToast("💀 Esqueleto desmontado!");
+                            this.showToast(enemy.enemyType === 'MUMMY' ? "Múmia desenfaixada!" : "Esqueleto desmontado!");
                         }
                     }
                 }
@@ -357,7 +420,7 @@ class CastleKitchenGame {
                     bar.destroyed = true;
                     bar.mesh.visible = false;
                     window.SoundManager.playHitEnemy();
-                    this.showToast("🛢️ Barril antigo quebrado!");
+                    this.showToast("Barril antigo quebrado!");
                 }
             }
         }
@@ -385,7 +448,7 @@ class CastleKitchenGame {
                     } else {
                         this.collectedCounts[ing.id] = 1;
                     }
-                    this.showToast(`${ing.icon} Coletou: ${ing.name}!`);
+                    this.showToast(`Coletou: ${ing.name}!`);
                     this.checkAllIngredientsGathered();
                     this.updateRecipeHUD();
                     return;
@@ -406,17 +469,17 @@ class CastleKitchenGame {
                     if (!med.isExpired) {
                         this.player.contamination = Math.max(0, this.player.contamination - 65);
                         this.player.hp = Math.min(this.player.maxHp, this.player.hp + 40);
-                        this.showToast("🧪 Medicamento Antigo Puro! (+40 Vida, -65% Contaminação)");
+                        this.showToast("Medicamento Antigo Puro! (+40 Vida, -65% Contaminação)");
                     } else {
                         // Expired medicine has unpredictable side-effect!
                         if (Math.random() < 0.5) {
                             this.player.contamination = Math.max(0, this.player.contamination - 35);
                             this.player.energy = 100;
-                            this.showToast("⚠️ Medicamento Vencido Amargo! (-35% Contaminação, Energia Máxima!)");
+                            this.showToast("Medicamento Vencido Amargo! (-35% Contaminação, Energia Máxima!)");
                         } else {
                             this.player.contamination = Math.min(100, this.player.contamination + 18);
                             this.player.hp = Math.min(this.player.maxHp, this.player.hp + 25);
-                            this.showToast("🤢 Medicamento Vencido Instável! (+25 Vida, mas +18% Contaminação)");
+                            this.showToast("Medicamento Vencido Instável! (+25 Vida, +18% Contaminação)");
                         }
                     }
                     this.updateStatsHUD();
@@ -425,15 +488,11 @@ class CastleKitchenGame {
             }
         }
 
-        // 3. Check Cooking Cauldron if all ingredients are ready!
+        // 3. Open Interactive Cooking Cauldron Minigame
         if (this.castle.cauldron) {
             const dc = Math.hypot(this.castle.cauldron.x - px, this.castle.cauldron.z - pz);
             if (dc <= 2.35) {
-                if (this.allIngredientsCollected) {
-                    this.completeStageRecipe();
-                } else {
-                    this.showToast("🍲 O Caldeirão ferve! Colete todos os ingredientes da receita primeiro.");
-                }
+                this.openCookingMinigame();
                 return;
             }
         }
@@ -442,7 +501,7 @@ class CastleKitchenGame {
         if (this.castle.captiveNpc) {
             const dn = Math.hypot(this.castle.captiveNpc.x - px, this.castle.captiveNpc.z - pz);
             if (dn <= 2.5) {
-                this.showDialogue("🧙‍♀️ Morgana, a Bruxa do Caldeirão", this.castle.captiveNpc.dialogue);
+                this.showDialogue("Morgana, a Bruxa do Caldeirão", this.castle.captiveNpc.dialogue);
             }
         }
     }
@@ -478,16 +537,402 @@ class CastleKitchenGame {
             const descEl = document.getElementById('victory-dish-desc');
             const nextBtn = document.getElementById('btn-next-stage');
 
-            if (titleEl) titleEl.textContent = `🍲 ${this.currentConfig.recipeName} PREPARADA!`;
+            if (titleEl) titleEl.textContent = `${this.currentConfig.recipeName} PREPARADA!`;
             if (nextIdx < window.GAME_LEVELS.length) {
                 if (descEl) descEl.textContent = `O aroma mágico restaura suas energias e destranca o caminho para a próxima ala do castelo!`;
-                if (nextBtn) nextBtn.textContent = `Avançar para Fase ${nextIdx + 1} ➔`;
+                if (nextBtn) nextBtn.textContent = `Avançar para Fase ${nextIdx + 1}`;
             } else {
                 if (descEl) descEl.textContent = `PARABÉNS! Você preparou A Última Receita no topo da Torre e libertou todas as prisioneiras do Castelo!`;
-                if (nextBtn) nextBtn.textContent = `Jogar Novamente (Fase 1) ↺`;
+                if (nextBtn) nextBtn.textContent = `Jogar Novamente (Fase 1)`;
             }
             if (modal) modal.style.display = 'flex';
-        }, 1200);
+        }, 1000);
+    }
+
+    // ========================================================================
+    // TERRARIA-INSPIRED MENU ITEM SHOWCASE (MODELED 3D ITEMS ONLY)
+    // ========================================================================
+    populateTerrariaMenuShowcase() {
+        const grid = document.getElementById('terraria-item-showcase');
+        const tooltip = document.getElementById('terraria-item-tooltip');
+        if (!grid) return;
+
+        const showcaseItems = [
+            { key: 'dagger', label: 'Adaga de Cozinha da Ayaka' },
+            { key: 'cauldron', label: 'Caldeirão Ancestral' },
+            { key: 'medicine', label: 'Frasco de Antídoto' },
+            { key: 'ing_mushroom', label: 'Cogumelo Real' },
+            { key: 'ing_carrot', label: 'Cenoura Crocante' },
+            { key: 'ing_onion', label: 'Cebola Dourada' },
+            { key: 'ing_meat', label: 'Carne de Monstro' },
+            { key: 'ing_herb', label: 'Erva Medicinal Pura' },
+            { key: 'ing_crystal', label: 'Cristal de Açúcar Arcano' },
+            { key: 'barrel', label: 'Barril de Madeira' }
+        ];
+
+        grid.innerHTML = '';
+        for (const item of showcaseItems) {
+            const slot = document.createElement('div');
+            slot.className = 'terraria-slot';
+            const src = window.ItemIcons.get(item.key);
+            if (src) {
+                const img = document.createElement('img');
+                img.src = src;
+                img.alt = item.label;
+                slot.appendChild(img);
+            }
+            slot.addEventListener('mouseenter', () => {
+                if (tooltip) tooltip.textContent = item.label;
+            });
+            slot.addEventListener('mouseleave', () => {
+                if (tooltip) tooltip.textContent = 'Passe o mouse em um item para ver o nome';
+            });
+            grid.appendChild(slot);
+        }
+    }
+
+    // ========================================================================
+    // INTERACTIVE STORY & ONBOARDING POPUP (BEFORE MONSTERS, CLICK-BY-CLICK)
+    // ========================================================================
+    getStorySlides() {
+        return [
+            {
+                title: '1. A História do Castelo',
+                visuals: [
+                    { key: 'cauldron', label: 'Caldeirão' },
+                    { key: 'dagger', label: 'Sua Faca' }
+                ],
+                text: 'Você acordou presa dentro de um castelo antigo junto com a bruxa Morgana. Para abrir as portas e escapar, vocês precisam cozinhar as receitas perdidas no Caldeirão!',
+                tip: 'Dica: Você começa sempre em uma sala segura perto do Caldeirão.'
+            },
+            {
+                title: '2. Monstros, Teias e Veneno',
+                visuals: [
+                    { key: 'skeleton', label: 'Inimigos' },
+                    { key: 'web', label: 'Teias' },
+                    { key: 'fungus', label: 'Fungo Tóxico' },
+                    { key: 'medicine', label: 'Antídoto' }
+                ],
+                text: 'Esqueletos e Múmias Rastejantes guardam as outras salas. Clique com o botão esquerdo do mouse para atacar inimigos e cortar teias! Fique longe dos fungos roxos.',
+                tip: 'Dica: Se o veneno subir, pegue um Frasco Azul de Antídoto para se curar.'
+            },
+            {
+                title: '3. Pegue na Medida Certa',
+                visuals: [
+                    { key: 'ing_mushroom', label: 'Cogumelo' },
+                    { key: 'ing_carrot', label: 'Cenoura' },
+                    { key: 'ing_onion', label: 'Cebola' },
+                    { key: 'ing_meat', label: 'Carne' }
+                ],
+                text: 'A lista no canto direito mostra os ingredientes da receita. Ela avisa se ainda FALTA algum item, se está EXATO ou se você pegou A MAIS!',
+                tip: 'Dica: Basta passar por cima do ingrediente ou apertar [E] perto dele para pegar.'
+            },
+            {
+                title: '4. Hora de Cozinhar no Caldeirão',
+                visuals: [
+                    { key: 'cauldron', label: 'Panela Mágica' },
+                    { key: 'ing_herb', label: 'Erva Pura' },
+                    { key: 'ing_crystal', label: 'Cristal Doce' }
+                ],
+                text: 'Depois de juntar tudo, volte ao Caldeirão e aperte [E]. Coloque a quantidade exata na panela, clique em Mexer na faixa dourada e sirva o prato!',
+                tip: 'Dica: Colocou um item a mais na panela? Clique nele dentro da panela para tirar!'
+            }
+        ];
+    }
+
+    openStoryPopup(mode = 'INTRO') {
+        this.storyOpen = true;
+        this.storyMode = mode;
+        this.storyStep = 0;
+        if (!this.inMenu) {
+            this.isPaused = true;
+            document.exitPointerLock?.();
+        }
+        const modal = document.getElementById('story-modal');
+        if (modal) modal.style.display = 'flex';
+        this.renderStoryStep();
+    }
+
+    renderStoryStep() {
+        const slides = this.getStorySlides();
+        const slide = slides[this.storyStep];
+        if (!slide) return;
+
+        const badgeEl = document.getElementById('story-step-badge');
+        const dotsEl = document.getElementById('story-dots');
+        const titleEl = document.getElementById('story-title');
+        const visualEl = document.getElementById('story-visual-row');
+        const textEl = document.getElementById('story-text');
+        const tipEl = document.getElementById('story-tip');
+        const prevBtn = document.getElementById('btn-story-prev');
+        const nextBtn = document.getElementById('btn-story-next');
+        const skipBtn = document.getElementById('btn-story-skip');
+
+        if (badgeEl) badgeEl.textContent = `Passo ${this.storyStep + 1} de ${slides.length}`;
+        if (titleEl) titleEl.textContent = slide.title;
+        if (textEl) textEl.textContent = slide.text;
+        if (tipEl) tipEl.textContent = slide.tip;
+
+        if (dotsEl) {
+            dotsEl.innerHTML = '';
+            slides.forEach((_, idx) => {
+                const dot = document.createElement('button');
+                dot.type = 'button';
+                dot.className = idx === this.storyStep ? 'story-dot active' : 'story-dot';
+                dot.title = `Ir para o passo ${idx + 1}`;
+                dot.addEventListener('click', () => {
+                    this.storyStep = idx;
+                    this.renderStoryStep();
+                });
+                dotsEl.appendChild(dot);
+            });
+        }
+
+        if (visualEl) {
+            visualEl.innerHTML = '';
+            for (const v of slide.visuals) {
+                const card = document.createElement('div');
+                card.className = 'story-visual-card';
+                const img = document.createElement('img');
+                img.src = window.ItemIcons.get(v.key);
+                img.alt = v.label;
+                const lbl = document.createElement('span');
+                lbl.textContent = v.label;
+                card.appendChild(img);
+                card.appendChild(lbl);
+                visualEl.appendChild(card);
+            }
+        }
+
+        if (prevBtn) prevBtn.disabled = (this.storyStep === 0);
+        if (skipBtn) {
+            skipBtn.textContent = this.storyMode === 'MENU' ? 'Fechar' : 'Pular para o Jogo';
+        }
+        if (nextBtn) {
+            if (this.storyStep < slides.length - 1) {
+                nextBtn.textContent = 'Próximo';
+            } else {
+                nextBtn.textContent = this.storyMode === 'MENU' ? 'Entendi!' : (this.storyMode === 'HELP' ? 'Voltar ao Jogo' : 'Começar Aventura!');
+            }
+        }
+    }
+
+    prevStoryStep() {
+        if (!this.storyOpen || this.storyStep <= 0) return;
+        this.storyStep--;
+        this.renderStoryStep();
+    }
+
+    nextStoryStep() {
+        if (!this.storyOpen) return;
+        const slides = this.getStorySlides();
+        if (this.storyStep < slides.length - 1) {
+            this.storyStep++;
+            this.renderStoryStep();
+        } else {
+            this.closeStoryPopup();
+        }
+    }
+
+    closeStoryPopup() {
+        this.storyOpen = false;
+        const modal = document.getElementById('story-modal');
+        if (modal) modal.style.display = 'none';
+
+        if (!this.inMenu) {
+            this.isPaused = false;
+            if (this.storyMode === 'INTRO' && this.currentConfig) {
+                this.showBanner(this.currentConfig.title, `Receita: ${this.currentConfig.recipeName} — ${this.currentConfig.subtitle}`);
+                this.showDialogue("Morgana, a Bruxa do Caldeirão", this.currentConfig.npcDialogue);
+            }
+            Promise.resolve(this.canvas.requestPointerLock?.()).catch(() => {});
+        }
+    }
+
+    // ========================================================================
+    // INTERACTIVE CAULDRON COOKING MINIGAME
+    // ========================================================================
+    openCookingMinigame() {
+        this.cookingOpen = true;
+        this.isPaused = true;
+        this.cookingInfusion = 0;
+        this.heatNeedlePos = 0.5;
+        this.heatNeedleDir = 1;
+        this.potCounts = {};
+        document.exitPointerLock?.();
+
+        const titleEl = document.getElementById('cooking-recipe-title');
+        if (titleEl && this.currentConfig) {
+            titleEl.textContent = this.currentConfig.recipeName;
+        }
+        const cauldronImg = document.getElementById('cooking-cauldron-img');
+        if (cauldronImg) {
+            cauldronImg.src = window.ItemIcons.get('cauldron');
+        }
+
+        const modal = document.getElementById('cooking-modal');
+        if (modal) modal.style.display = 'flex';
+        this.renderCookingModal();
+    }
+
+    closeCookingMinigame() {
+        this.cookingOpen = false;
+        this.isPaused = false;
+        const modal = document.getElementById('cooking-modal');
+        if (modal) modal.style.display = 'none';
+        Promise.resolve(this.canvas.requestPointerLock?.()).catch(() => {});
+    }
+
+    evaluatePotBalance() {
+        const missing = [];
+        const excess = [];
+        let isExact = true;
+
+        for (const [key, req] of Object.entries(this.requiredCounts)) {
+            const inPot = this.potCounts[key] || 0;
+            const cat = window.INGREDIENT_CATALOG[key];
+            const name = cat ? cat.name : key;
+            if (inPot < req) {
+                isExact = false;
+                missing.push(`${name} (${req - inPot})`);
+            } else if (inPot > req) {
+                isExact = false;
+                excess.push(`${name} (+${inPot - req})`);
+            }
+        }
+        for (const [key, inPot] of Object.entries(this.potCounts)) {
+            if (inPot > 0 && !(key in this.requiredCounts)) {
+                isExact = false;
+                const cat = window.INGREDIENT_CATALOG[key];
+                excess.push(`${cat ? cat.name : key} (+${inPot})`);
+            }
+        }
+
+        return { isExact, missing, excess };
+    }
+
+    renderCookingModal() {
+        const pouchGrid = document.getElementById('cooking-pouch-grid');
+        const potGrid = document.getElementById('cooking-pot-grid');
+        const feedbackEl = document.getElementById('cooking-feedback');
+        const serveBtn = document.getElementById('btn-serve-dish');
+        const infPctEl = document.getElementById('cooking-infusion-pct');
+        const infFillEl = document.getElementById('infusion-fill');
+
+        if (pouchGrid) {
+            pouchGrid.innerHTML = '';
+            const keys = new Set([
+                ...Object.keys(this.requiredCounts),
+                ...Object.keys(this.collectedCounts)
+            ]);
+            for (const key of keys) {
+                const total = this.collectedCounts[key] || 0;
+                const used = this.potCounts[key] || 0;
+                const remaining = Math.max(0, total - used);
+                const cat = window.INGREDIENT_CATALOG[key];
+                if (!cat) continue;
+
+                const slot = document.createElement('div');
+                slot.className = remaining > 0 ? 'terraria-slot' : 'terraria-slot empty-slot';
+                slot.title = `${cat.name} (na bolsa: ${remaining})`;
+
+                const img = document.createElement('img');
+                img.src = window.ItemIcons.get(cat.modelKey);
+                img.alt = cat.name;
+                slot.appendChild(img);
+
+                const qty = document.createElement('span');
+                qty.className = 'terraria-slot-qty';
+                qty.textContent = String(remaining);
+                slot.appendChild(qty);
+
+                if (remaining > 0) {
+                    slot.addEventListener('click', () => {
+                        this.potCounts[key] = (this.potCounts[key] || 0) + 1;
+                        window.SoundManager.playCollectIngredient();
+                        this.renderCookingModal();
+                    });
+                }
+                pouchGrid.appendChild(slot);
+            }
+        }
+
+        if (potGrid) {
+            potGrid.innerHTML = '';
+            let hasAny = false;
+            for (const [key, count] of Object.entries(this.potCounts)) {
+                if (count <= 0) continue;
+                hasAny = true;
+                const cat = window.INGREDIENT_CATALOG[key];
+                if (!cat) continue;
+
+                const slot = document.createElement('div');
+                slot.className = 'terraria-slot';
+                slot.title = `Retirar 1 ${cat.name}`;
+
+                const img = document.createElement('img');
+                img.src = window.ItemIcons.get(cat.modelKey);
+                img.alt = cat.name;
+                slot.appendChild(img);
+
+                const qty = document.createElement('span');
+                qty.className = 'terraria-slot-qty';
+                qty.textContent = String(count);
+                slot.appendChild(qty);
+
+                slot.addEventListener('click', () => {
+                    this.potCounts[key] = Math.max(0, (this.potCounts[key] || 0) - 1);
+                    this.renderCookingModal();
+                });
+                potGrid.appendChild(slot);
+            }
+            if (!hasAny) {
+                const emptySlot = document.createElement('div');
+                emptySlot.className = 'terraria-slot empty-slot';
+                potGrid.appendChild(emptySlot);
+            }
+        }
+
+        const bal = this.evaluatePotBalance();
+        if (feedbackEl) {
+            if (bal.excess.length > 0) {
+                feedbackEl.textContent = `Ops! Colocou demais na panela: ${bal.excess.join(', ')}. Clique no item na panela para tirar!`;
+            } else if (bal.missing.length > 0) {
+                feedbackEl.textContent = `Ainda faltam na panela: ${bal.missing.join(', ')}. Clique na bolsa para colocar!`;
+            } else if (this.cookingInfusion < 100) {
+                feedbackEl.textContent = `Medida exata! Clique em Mexer Panela (ou Espaço) quando a agulha passar no dourado!`;
+            } else {
+                feedbackEl.textContent = `Tudo pronto e delicioso! Clique em Servir Prato para vencer a fase!`;
+            }
+        }
+
+        if (infPctEl) infPctEl.textContent = `Mistura: ${Math.floor(this.cookingInfusion)}%`;
+        if (infFillEl) infFillEl.style.width = `${Math.floor(this.cookingInfusion)}%`;
+        if (serveBtn) serveBtn.disabled = !(bal.isExact && this.cookingInfusion >= 100);
+    }
+
+    clearCauldronPot() {
+        this.potCounts = {};
+        this.renderCookingModal();
+    }
+
+    stirCauldron() {
+        if (!this.cookingOpen) return;
+        const inSweetSpot = this.heatNeedlePos >= 0.37 && this.heatNeedlePos <= 0.63;
+        const gain = inSweetSpot ? 25 : 8;
+        this.cookingInfusion = Math.min(100, this.cookingInfusion + gain);
+        window.SoundManager.playCollectIngredient();
+        this.renderCookingModal();
+    }
+
+    serveCauldronDish() {
+        const bal = this.evaluatePotBalance();
+        if (!bal.isExact || this.cookingInfusion < 100) return;
+        this.cookingOpen = false;
+        this.isPaused = false;
+        const modal = document.getElementById('cooking-modal');
+        if (modal) modal.style.display = 'none';
+        this.completeStageRecipe();
     }
 
     // ========================================================================
@@ -496,6 +941,7 @@ class CastleKitchenGame {
     updateRecipeHUD() {
         const titleEl = document.getElementById('hud-recipe-title');
         const listEl = document.getElementById('hud-recipe-list');
+        const extraEl = document.getElementById('hud-extra-items');
         const objEl = document.getElementById('hud-objective-text');
         const progressEl = document.getElementById('hud-grimoire-progress-fill');
         const countSummaryEl = document.getElementById('hud-grimoire-count-summary');
@@ -503,43 +949,76 @@ class CastleKitchenGame {
         if (titleEl) titleEl.textContent = this.currentConfig.recipeName;
 
         let totalReq = 0;
-        let totalCur = 0;
+        let totalCurClamped = 0;
 
         if (listEl) {
             listEl.innerHTML = '';
             for (const [key, reqQty] of Object.entries(this.requiredCounts)) {
                 totalReq += reqQty;
-                const cat = window.INGREDIENT_CATALOG[key] || { name: key, icon: '✨' };
-                const curQty = Math.min(reqQty, this.collectedCounts[key] || 0);
-                totalCur += curQty;
-                const done = curQty >= reqQty;
+                const cat = window.INGREDIENT_CATALOG[key] || { name: key, modelKey: 'ing_mushroom' };
+                const rawQty = this.collectedCounts[key] || 0;
+                totalCurClamped += Math.min(reqQty, rawQty);
 
+                let statusText = '';
+                let statusClass = '';
+                let itemClass = 'recipe-item';
+
+                if (rawQty < reqQty) {
+                    statusText = `Falta ${reqQty - rawQty}`;
+                    statusClass = 'missing';
+                } else if (rawQty === reqQty) {
+                    statusText = 'Exato';
+                    statusClass = 'exact';
+                    itemClass = 'recipe-item done';
+                } else {
+                    statusText = `+${rawQty - reqQty} a mais`;
+                    statusClass = 'excess';
+                    itemClass = 'recipe-item excess';
+                }
+
+                const iconSrc = window.ItemIcons.get(cat.modelKey);
                 const li = document.createElement('li');
-                li.className = done ? 'recipe-item done' : 'recipe-item';
+                li.className = itemClass;
                 li.innerHTML = `
                     <div class="recipe-item-left">
-                        <span class="recipe-ing-icon">${cat.icon}</span>
+                        <img class="recipe-ing-thumb" src="${iconSrc}" alt="${cat.name}" />
                         <span class="recipe-ing-name">${cat.name}</span>
                     </div>
                     <div class="recipe-item-right">
-                        <span class="recipe-ing-qty">${curQty}/${reqQty}</span>
-                        <span class="recipe-seal-icon">${done ? '✦' : '○'}</span>
+                        <span class="recipe-ing-qty">${rawQty}/${reqQty}</span>
+                        <span class="recipe-status-tag ${statusClass}">${statusText}</span>
                     </div>
                 `;
                 listEl.appendChild(li);
             }
         }
 
-        const pct = totalReq > 0 ? Math.round((totalCur / totalReq) * 100) : 0;
+        if (extraEl) {
+            const extras = [];
+            for (const [key, qty] of Object.entries(this.collectedCounts)) {
+                if (qty > 0 && !(key in this.requiredCounts)) {
+                    const cat = window.INGREDIENT_CATALOG[key];
+                    extras.push(`${cat ? cat.name : key}: ${qty}`);
+                }
+            }
+            if (extras.length > 0) {
+                extraEl.style.display = 'block';
+                extraEl.textContent = `Extras na bolsa: ${extras.join(', ')}`;
+            } else {
+                extraEl.style.display = 'none';
+            }
+        }
+
+        const pct = totalReq > 0 ? Math.round((totalCurClamped / totalReq) * 100) : 0;
         if (progressEl) progressEl.style.width = `${pct}%`;
-        if (countSummaryEl) countSummaryEl.textContent = `${totalCur} de ${totalReq} ingredientes reunidos`;
+        if (countSummaryEl) countSummaryEl.textContent = `${totalCurClamped} de ${totalReq} ingredientes mínimos`;
 
         if (objEl) {
             if (this.allIngredientsCollected) {
-                objEl.innerHTML = `✦ <strong>A infusão está pronta!</strong> Retorne ao Caldeirão de Morgana e pressione <kbd>E</kbd> para selar a receita.`;
+                objEl.innerHTML = `Ingredientes reunidos! Volte ao Caldeirão de Morgana e pressione <kbd>E</kbd> para montar a receita.`;
                 objEl.classList.add('objective-ready');
             } else {
-                objEl.innerHTML = `Reúna os componentes arcanos espalhados pelas câmaras do castelo e evite os esporos venenosos.`;
+                objEl.innerHTML = `Reúna os ingredientes pelas câmaras. Cuidado para não dosar errado no caldeirão.`;
                 objEl.classList.remove('objective-ready');
             }
         }
@@ -566,14 +1045,16 @@ class CastleKitchenGame {
         if (engVal) engVal.textContent = `${Math.floor(this.player.energy)}%`;
 
         if (statusBadge) {
-            statusBadge.textContent = `Estado: ${this.player.diseaseState}`;
+            statusBadge.textContent = this.player.diseaseState === 'SAUDÁVEL'
+                ? 'SAUDÁVEL'
+                : (this.player.diseaseState === 'CONTAMINADA' ? 'VENENO!' : 'PERIGO!');
             statusBadge.className = 'status-pill ' + (
                 this.player.diseaseState === 'SAUDÁVEL' ? 'pill-healthy' :
                 this.player.diseaseState === 'CONTAMINADA' ? 'pill-warn' : 'pill-danger'
             );
         }
         if (exprBadge) exprBadge.textContent = this.player.expression;
-        if (stageBadge && this.currentConfig) stageBadge.textContent = this.currentConfig.title;
+        if (stageBadge && this.currentConfig) stageBadge.textContent = `FASE ${this.currentConfig.levelNumber}`;
     }
 
     showToast(msg) {
@@ -629,6 +1110,21 @@ class CastleKitchenGame {
             return;
         }
 
+        if (this.cookingOpen) {
+            this.heatNeedlePos += this.heatNeedleDir * dt * 1.15;
+            if (this.heatNeedlePos >= 1) {
+                this.heatNeedlePos = 1;
+                this.heatNeedleDir = -1;
+            } else if (this.heatNeedlePos <= 0) {
+                this.heatNeedlePos = 0;
+                this.heatNeedleDir = 1;
+            }
+            const needleEl = document.getElementById('heat-needle');
+            if (needleEl) needleEl.style.left = `${this.heatNeedlePos * 100}%`;
+            this.renderer.render(this.scene, this.camera);
+            return;
+        }
+
         if (this.isPaused) {
             this.renderer.render(this.scene, this.camera);
             return;
@@ -660,7 +1156,7 @@ class CastleKitchenGame {
             if (this.fungusSoundTimer <= 0) {
                 this.fungusSoundTimer = 0.9;
                 window.SoundManager.playContaminationWarn();
-                this.showToast("☣️ Esporos Tóxicos! Afaste-se dos fungos luminosos!");
+                this.showToast("Esporos Tóxicos! Afaste-se dos fungos luminosos!");
             }
         }
 
@@ -676,7 +1172,7 @@ class CastleKitchenGame {
                     this.tryInteractOrCollect();
                     break;
                 } else if (d <= 1.85) {
-                    promptMsg = `[E] Coletar ${ing.icon} ${ing.name}`;
+                    promptMsg = `[E] Coletar ${ing.name}`;
                 }
             }
         }
@@ -684,7 +1180,7 @@ class CastleKitchenGame {
         if (!promptMsg) {
             for (const med of this.castle.medicines) {
                 if (!med.collected && Math.hypot(med.x - px, med.z - pz) <= 1.85) {
-                    promptMsg = `[E] Tomar 🧪 Medicamento Antigo`;
+                    promptMsg = `[E] Tomar Medicamento Antigo`;
                     break;
                 }
             }
@@ -694,15 +1190,15 @@ class CastleKitchenGame {
             const dc = Math.hypot(this.castle.cauldron.x - px, this.castle.cauldron.z - pz);
             if (dc <= 2.35) {
                 promptMsg = this.allIngredientsCollected
-                    ? `[E] 🍲 Cozinhar ${this.currentConfig.recipeName}!`
-                    : `🍲 Caldeirão Real (Faltam ingredientes da receita)`;
+                    ? `[E] Preparar ${this.currentConfig.recipeName} no Caldeirão`
+                    : `[E] Abrir Caldeirão (Faltam ingredientes da receita)`;
             }
         }
 
         if (!promptMsg) {
             for (const w of this.castle.webs) {
                 if (!w.isCut && Math.hypot(w.x - px, w.z - pz) <= 2.1) {
-                    promptMsg = `[Clique Esq] 🔪 Cortar Teia de Aranha`;
+                    promptMsg = `[Clique Esq] Cortar Teia de Aranha`;
                     break;
                 }
             }
@@ -737,7 +1233,18 @@ class CastleKitchenGame {
                 if (!this.player.isDead) return;
                 const goModal = document.getElementById('gameover-modal');
                 const goReason = document.getElementById('gameover-reason');
+                const goTip = document.getElementById('gameover-tip');
                 if (goReason) goReason.textContent = this.player.deathReason;
+                if (goTip) {
+                    const reason = (this.player.deathReason || '').toLowerCase();
+                    if (reason.includes('contamina') || reason.includes('fung')) {
+                        goTip.textContent = 'Dica: Não encoste nos fungos brilhantes! Se ficar envenenada, beba o frasco azul de antídoto.';
+                    } else if (reason.includes('múmia')) {
+                        goTip.textContent = 'Dica: As múmias rastejam devagar! Clique com o botão esquerdo para atacá-las ou aperte Espaço para desviar.';
+                    } else {
+                        goTip.textContent = 'Dica: Clique com o botão esquerdo para atacar os esqueletos de frente e aperte Espaço para esquivar!';
+                    }
+                }
                 if (goModal) goModal.style.display = 'flex';
             }, 650);
         }
@@ -776,15 +1283,10 @@ class CastleKitchenGame {
         this.updateStatsHUD();
         this.renderMinimap();
 
-        // 8. Contextual Controls Bar (Only visible near the Cauldron / Witch!)
+        // 8. Always keep key guide bar visible for easy recognition (Nielsen #6)
         const controlsBar = document.getElementById('hud-controls-bar');
-        if (controlsBar && this.castle.cauldron) {
-            const distToCauldron = Math.hypot(this.castle.cauldron.x - px, this.castle.cauldron.z - pz);
-            if (distToCauldron <= 3.8) {
-                controlsBar.classList.add('visible-near-cauldron');
-            } else {
-                controlsBar.classList.remove('visible-near-cauldron');
-            }
+        if (controlsBar) {
+            controlsBar.classList.add('always-visible');
         }
 
         this.renderer.render(this.scene, this.camera);
@@ -808,8 +1310,8 @@ class CastleKitchenGame {
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.clip();
 
-        // Dark gothic slate background
-        ctx.fillStyle = '#0f0a17';
+        // Dark warm brown slate background
+        ctx.fillStyle = '#1b110b';
         ctx.fillRect(0, 0, w, h);
 
         const grid = this.currentConfig.grid;
@@ -825,13 +1327,13 @@ class CastleKitchenGame {
         for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
                 if (grid[r][c] === '#') {
-                    ctx.fillStyle = '#1e142b';
+                    ctx.fillStyle = '#3d2618';
                     ctx.fillRect(c * cellW, r * cellH, cellW + 0.5, cellH + 0.5);
-                    ctx.strokeStyle = '#2d1f40';
+                    ctx.strokeStyle = '#5c3b26';
                     ctx.lineWidth = 0.5;
                     ctx.strokeRect(c * cellW, r * cellH, cellW, cellH);
                 } else {
-                    ctx.fillStyle = '#0b0612';
+                    ctx.fillStyle = '#120b07';
                     ctx.fillRect(c * cellW, r * cellH, cellW + 0.5, cellH + 0.5);
                 }
             }
@@ -972,7 +1474,7 @@ class CastleKitchenGame {
         ctx.stroke();
 
         // Cardinal Direction Points (N, S, L, O)
-        ctx.font = 'bold 8px "Cinzel", Georgia, serif';
+        ctx.font = 'bold 9px "Matcha Style", "Fredoka", sans-serif';
         ctx.fillStyle = '#ffe299';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';

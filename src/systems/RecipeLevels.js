@@ -12,6 +12,7 @@
 // 'E' = Skeleton Enemy (Idle / Ambush)
 // 'P' = Skeleton Enemy (Patrol)
 // 'G' = Skeleton Enemy (Guardian protecting rare ingredient)
+// 'U' = Crawling Mummy Enemy (Low-poly crawler in Skeleton style)
 // 'B' = Destructible Barrel (can be smashed with Knife!)
 // 'C' = Candelabra Light Source
 // '1','2','3','4','5' = Recipe Ingredients for the current stage
@@ -20,44 +21,44 @@ window.INGREDIENT_CATALOG = {
     mushroom: {
         id: 'mushroom',
         name: 'Cogumelo Real',
-        icon: '🍄',
+        modelKey: 'ing_mushroom',
         model: 'assets/models/ing_mushroom.glb',
-        color: 0xe63946
+        color: 0xd94e41
     },
     carrot: {
         id: 'carrot',
         name: 'Cenoura Crocante',
-        icon: '🥕',
+        modelKey: 'ing_carrot',
         model: 'assets/models/ing_carrot.glb',
-        color: 0xf77f00
+        color: 0xe67e22
     },
     onion: {
         id: 'onion',
         name: 'Cebola Dourada',
-        icon: '🧅',
+        modelKey: 'ing_onion',
         model: 'assets/models/ing_onion.glb',
         color: 0xe9c46a
     },
     meat: {
         id: 'meat',
         name: 'Carne de Monstro',
-        icon: '🍖',
+        modelKey: 'ing_meat',
         model: 'assets/models/ing_meat.glb',
-        color: 0xd62828
+        color: 0xc0392b
     },
     herb: {
         id: 'herb',
         name: 'Erva Medicinal Pura',
-        icon: '🌿',
+        modelKey: 'ing_herb',
         model: 'assets/models/ing_herb.glb',
-        color: 0x2a9d8f
+        color: 0x4f9d69
     },
     crystal: {
         id: 'crystal',
         name: 'Cristal de Açúcar Arcano',
-        icon: '💎',
+        modelKey: 'ing_crystal',
         model: 'assets/models/ing_crystal.glb',
-        color: 0xe056fd
+        color: 0xd48b45
     }
 };
 
@@ -68,11 +69,11 @@ window.GAME_LEVELS = [
     {
         levelNumber: 1,
         title: "FASE 1 — A COZINHA ABANDONADA",
-        subtitle: "Explore as 5 câmaras da antiga cozinha real e prepare a Sopa Real Restauradora.",
+        subtitle: "Explore a cozinha, vença os monstros e junte os ingredientes da sopa.",
         recipeName: "SOPA REAL DE COGUMELOS",
-        ambientColor: 0x261f33,
-        fogColor: 0x120d1a,
-        npcDialogue: "Ora, ora... a jovem de cabelos prateados enfim despertou! Eu sou Morgana, a Bruxa guardiã deste caldeirão ancestral. Os esqueletos do castelo roubaram meus ingredientes sagrados... Encontre os cogumelos e raízes nas câmaras da cozinha para prepararmos a Sopa Real e quebrar o primeiro selo!",
+        ambientColor: 0x463022,
+        fogColor: 0x1c110a,
+        npcDialogue: "Oi, pequena! Eu sou Morgana. Os esqueletos e as múmias pegaram os ingredientes da nossa sopa! Vá pelas salas, pegue a quantidade certa da lista na direita e traga tudo para o meu caldeirão.",
         requirements: {
             mushroom: 2,
             carrot: 1,
@@ -91,20 +92,20 @@ window.GAME_LEVELS = [
         grid: [
             "#################",
             "#1.F#..C.3..#M.5#",
-            "#...W.......W...#",
+            "#...W..U....W...#",
             "#.B.#...E...#.G.#",
             "###W#####.#####w#",
             "#..C....#.#....C#",
-            "#.B...w.....w...#",
+            "#.B...w.....w.2.#",
             "#2..F.#.....#.F.#",
             "#######..S..#####",
             "#C....#.....#..C#",
-            "#..P..w..C..W...#",
-            "#.....#.....#.B.#",
+            "#..P..w..C..W.U.#",
+            "#1....#.....#.B.#",
             "###.#####W#####.#",
             "#M..#...F...#..4#",
-            "#...W.......w.G.#",
-            "#1.C#..B.C..#..M#",
+            "#...W..U....w.G.#",
+            "#1.C#..B.C..#3.M#",
             "#################"
         ]
     },
@@ -115,11 +116,11 @@ window.GAME_LEVELS = [
     {
         levelNumber: 2,
         title: "FASE 2 — AS MASMORRAS PROFUNDA",
-        subtitle: "Corredores estreitos, patrulhas de esqueletos e fungos venenosos nas galerias.",
+        subtitle: "Corte as teias, passe pelas múmias e desvie dos fungos venenosos.",
         recipeName: "ENSOPADO DE CARNE DAS PROFUNDEZAS",
-        ambientColor: 0x1d282e,
-        fogColor: 0x0b1317,
-        npcDialogue: "Sinto o fedor de esporos venenosos subindo destas catacumbas úmidas... Tenha cuidado, menina! Use sua lâmina afiada para cortar essas teias grossas e traga-me carnes e ervas frescas antes que a contaminação fúngica tome conta de você!",
+        ambientColor: 0x3d2a1e,
+        fogColor: 0x170e08,
+        npcDialogue: "Cuidado com o veneno verde e roxo dos fungos! Clique para cortar as teias grossas e traga carnes e ervas frescas para o nosso ensopado.",
         requirements: {
             meat: 2,
             herb: 2,
@@ -137,17 +138,17 @@ window.GAME_LEVELS = [
             "#################",
             "#1.G#..F.M..#G.5#",
             "#...W...P...W...#",
-            "#F.B#.......#B.F#",
+            "#F.B#..U....#B.F#",
             "###W###.#.###W###",
             "#C....#.#.#....C#",
             "#..P..w...w..P..#",
             "#.F...#...#...F.#",
             "#####.#.S.#.#####",
             "#2..#.......#..4#",
-            "#.E.W...C...W.E.#",
+            "#.E.W...C...W.U.#",
             "#M..#..B.B..#..M#",
             "###w###.#.###w###",
-            "#C....#.#.#....C#",
+            "#C..3.#.#.#.4..C#",
             "#..P..W...W..G..#",
             "#2.F..#.3.#..F.1#",
             "#################"
@@ -160,11 +161,11 @@ window.GAME_LEVELS = [
     {
         levelNumber: 3,
         title: "FASE 3 — A BIBLIOTECA PROIBIDA",
-        subtitle: "Labirintos de estantes empoeiradas, salas ocultas e cristais arcanos.",
+        subtitle: "Procure os cristais brilhantes nas salas secretas da biblioteca.",
         recipeName: "BOLO ENCANTADO DA MEIA-NOITE",
-        ambientColor: 0x2b192e,
-        fogColor: 0x140917,
-        npcDialogue: "Você é mais destemida do que parece, Ayaka! Para a próxima infusão do grimório, precisamos de Cristais de Açúcar Arcano. Vasculhe as alas secretas da biblioteca enquanto mantenho o caldeirão fervendo em chamas arcanas!",
+        ambientColor: 0x422b1d,
+        fogColor: 0x190f09,
+        npcDialogue: "Agora vamos assar um bolo mágico! Procure os Cristais Doces escondidos nas salas da biblioteca e volte ao caldeirão.",
         requirements: {
             crystal: 2,
             herb: 1,
@@ -185,13 +186,13 @@ window.GAME_LEVELS = [
             "#3.F.#..M..#.F.3#",
             "#.B..W..P..W..B.#",
             "######.###.######",
-            "#C...w.....w...C#",
+            "#C...w..U..w...C#",
             "#.P..#.###.#..P.#",
             "#....#..S..#....#",
             "#.F..#.....#..F.#",
             "######W###W######",
-            "#M...#..C..#...M#",
-            "#.E..w..P..w..E.#",
+            "#M..2#..C..#4..M#",
+            "#.E..w..U..w..E.#",
             "####.#.###.#.####",
             "#2.G.#.F.F.#.G.4#",
             "#C...W.....W...C#",
@@ -205,11 +206,11 @@ window.GAME_LEVELS = [
     {
         levelNumber: 4,
         title: "FASE 4 — A TORRE DO CASTELO",
-        subtitle: "O andar superior! Enfrente a guarda real de esqueletos e cozinhe A Última Receita.",
+        subtitle: "Última fase! Prepare o grande banquete para abrir a saída do castelo.",
         recipeName: "BANQUETE REAL DA LIBERTAÇÃO",
-        ambientColor: 0x331620,
-        fogColor: 0x17070c,
-        npcDialogue: "Chegamos ao topo da Torre Proibida! Esta é A Última Receita da Alquimia Obscura! Entregue todos os ingredientes lendários no meu caldeirão para quebrar a maldição dos mortos-vivos e abrir o caminho da sua liberdade!",
+        ambientColor: 0x4a2c1c,
+        fogColor: 0x1d0e07,
+        npcDialogue: "Chegamos ao topo da torre! Junte os últimos ingredientes na medida certa da receita para fazer o Grande Banquete e sair do castelo!",
         requirements: {
             crystal: 2,
             meat: 2,
@@ -229,7 +230,7 @@ window.GAME_LEVELS = [
             "#1.G.W.F.F.W.G.1#",
             "#..B.#..M..#.B..#",
             "###W##..P..##W###",
-            "#2.G.#.....#.G.2#",
+            "#2.G.#..U..#.G.2#",
             "#F...W..C..W...F#",
             "######.###.######",
             "#3.P.w.....w.P.3#",
@@ -237,7 +238,7 @@ window.GAME_LEVELS = [
             "#M.F.#.....#.F.M#",
             "######W###W######",
             "#4.E.#..C..#.E.5#",
-            "#....W..P..W....#",
+            "#....W..U..W.4..#",
             "###w##.....##w###",
             "#..B.#.F.F.#.B..#",
             "#3.G.W..M..W.G.2#",
